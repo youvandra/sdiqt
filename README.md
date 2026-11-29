@@ -50,6 +50,87 @@ flowchart LR
   IN -->|after 3,600 s| WD[MsgExecuteWithdrawal]
 ```
 
+## Verify it yourself
+
+One command checks the claims below from public data. It reads QoreChain diana over REST and the sdiqt.xyz API and bundles, signs nothing, and needs only `curl`, `jq` and `python3`:
+
+```console
+$ git clone https://github.com/youvandra/sdiqt && cd sdiqt && scripts/verify.sh
+PASS  sdiqt-1 runs qledger-v1 with based sequencing and optimistic settlement, window 3,600 s
+PASS  the QSTR names the state root the operator submitted in MsgSubmitBatch
+PASS  the bundle served at sdiqt.xyz hashes to the manifest SHA-256 posted on chain
+PASS  the served chunk proof hashes to the proof root posted on chain
+PASS  the STARK verifies against the pinned program
+PASS  the same check fails after one byte of the proof is flipped
+PASS  the challenge landed 10 s and 7 blocks after the wrong root, by block time
+PASS  MsgExecuteWithdrawal paid the sealed exit's 2.5 QOR from batch 5
+PASS  its ML-DSA-87 signature verifies under the key on chain, and a changed body does not
+...
+ALL CHECKS PASSED (21/21)
+```
+
+<details>
+<summary>Full output from a fresh clone with sdiqt-verify installed, 29 Nov 2026 21:40 UTC (11 s)</summary>
+
+```console
+== The rollup on QoreChain
+PASS  sdiqt-1 runs qledger-v1 with based sequencing and optimistic settlement, window 3,600 s
+      qledger-v1 based optimistic 3600 s, creator qor17fhcxn83a0l9lqs8dmyesp5xeqdxsphu0j87x3
+PASS  the operator signs with a registered ML-DSA-87 key, possession proven
+      dilithium5 hybrid proven=true
+PASS  the watchtower signs receipts with a registered ML-DSA-87 key
+      dilithium5 hybrid proven=true
+PASS  the watchtower holds a registered ML-KEM-1024 key for sealed exits
+      mlkem1024 1568 bytes
+== A STARK bundle bound to the chain (batch 3)
+PASS  the operator posted a QSTR v1 commitment for batch 3 to the sdiqt-1 inbox
+      code 0 MsgPostRollupData by qor17fhcxn83a0l9lqs8dmyesp5xeqdxsphu0j87x3 sdiqt-1 batch 3
+PASS  the QSTR names the state root the operator submitted in MsgSubmitBatch
+      e56706a19822e8a14231711d05a2f890d837250d8276e4c20d1e2042391990fd
+PASS  the QSTR pins the SP1 program by its verifying key hash
+      db524751acbbee71eeddae759b6ef92513fe787d8f88585c5d3e38252be32065
+PASS  the bundle served at sdiqt.xyz hashes to the manifest SHA-256 posted on chain
+      a22fd9bd9b1b954bdb32a48d0a4a31fdf4f77156e77f729aafa261a5d9b9ba67
+PASS  the served chunk proof hashes to the proof root posted on chain
+      51e7a6e71a60c46ad9d5de31a5920e9ad5a400cafd1f722be48877d468179b8f
+PASS  the STARK verifies against the pinned program
+      VALID
+PASS  the same check fails after one byte of the proof is flipped
+      INVALID
+== A wrong root is rejected on chain (batch 12)
+PASS  the staged batch 12 differs from the honest resubmission in the last root byte only
+      c3b96fcdeedca84b11960ce906144f584eb31342734a14fd7a94800643bac4 da vs 25
+PASS  an independent challenger's MsgChallengeBatch on batch 12 succeeded
+      code 0 MsgChallengeBatch batch 12 by another account
+PASS  the challenge landed 10 s and 7 blocks after the wrong root, by block time
+      10 s, 7 blocks (2026-11-26T10:01:45Z -> 2026-11-26T10:01:55Z)
+== Withdrawals are paid
+PASS  MsgExecuteWithdrawal paid the 2 QOR withdrawal of batch 3
+      code 0 batch 3 2000000uqor to qor1lk7fdflxvyxes9tudqzgkm65uss2pf5ehh6q63
+PASS  the watchtower opened the sealed exit at its release height and posted it
+      code 0 MsgPostRollupData by qor1uelq3hzhnt6q6g7qts2uhscwct6l87yu48zczh
+PASS  MsgExecuteWithdrawal paid the sealed exit's 2.5 QOR from batch 5
+      code 0 batch 5 2500000uqor to qor1lk7fdflxvyxes9tudqzgkm65uss2pf5ehh6q63
+== The watchtower signs what it found
+PASS  the batch 3 receipt says final and proven, with the QSTR's program and proof root
+      final proven db524751acbbee71eeddae759b6ef92513fe787d8f88585c5d3e38252be32065 51e7a6e71a60c46ad9d5de31a5920e9ad5a400cafd1f722be48877d468179b8f by qor1uelq3hzhnt6q6g7qts2uhscwct6l87yu48zczh
+PASS  its ML-DSA-87 signature verifies under the key on chain, and a changed body does not
+      signature valid, changed body invalid
+PASS  the watchtower is online and reading the chain
+      ok
+      now: 23 batches, last receipt batch 22 final + proven, block 10991670
+== Every qledger-v1 rollup on diana
+PASS  the watchtower lists sdiqt-1 as its STARK tier among the watched rollups
+      sdiqt-1 stark
+      now: 17 rollups, 2858 batches checked, 37 wrong roots found, 37 rejected by QoreChain
+
+ALL CHECKS PASSED (21/21)
+```
+
+</details>
+
+Each `PASS` prints the value it read, and lines marked `now:` read live state. Two checks need a tool first and print `SKIP` until it exists: the STARK check runs once `sdiqt-verify` is installed ([Quick start](#quick-start)), the receipt signature check once `pnpm install` has run.
+
 ## Every qledger rollup on diana
 
 A qledger-v1 rollup with based sequencing posts every entry to a public inbox on QoreChain, so the watchtower re-executes it from chain data alone. Run with `--watch all`, the watchtower finds each such rollup on diana, keeps one watch-only tower per rollup in one process, and signs an ML-DSA-87 receipt for each batch with the same registered key it uses on `sdiqt-1`. Coverage has two tiers:
