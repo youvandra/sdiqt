@@ -28,15 +28,15 @@ describe("restChain anchors", () => {
     ]);
   });
 
-  it("reads a layer without anchors while the node refuses its anchor list", async () => {
+  it("reports no anchor list while the node refuses its anchor list", async () => {
     let t = 1_000;
     const { client, calls } = clientWith(async () => {
       throw new RestError("REST GET /anchors/l failed: 429 Too Many Requests", 429);
     });
     const chain = restChain(client, () => t);
-    expect(await chain.anchors("l")).toEqual([]);
+    expect(await chain.anchors("l")).toBeNull();
     t += ANCHORS_REFUSED_BACKOFF_MS - 1;
-    expect(await chain.anchors("l")).toEqual([]);
+    expect(await chain.anchors("l")).toBeNull();
     expect(calls()).toBe(1);
     t += 1;
     await chain.anchors("l");

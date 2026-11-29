@@ -3,8 +3,9 @@ import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
-import { connectAccount, createChainClient, parseGasPrice, SafeTx, SpendCap } from "@sdiqt/chain";
+import { connectAccount, createChainClient, parseGasPrice, SafeTx } from "@sdiqt/chain";
 import { BundleManifestV1, CHAIN_GAS_PRICE, CHAIN_ID, ROLLUP_ID } from "@sdiqt/protocol";
+import { FileSpendCap } from "./file-spend-cap.ts";
 import { type LogEvent, Operator, type Submitter } from "./operator.ts";
 import { ProveQueue } from "./prove-queue.ts";
 import { processProver } from "./prover-process.ts";
@@ -89,7 +90,7 @@ async function liveAccount() {
   if (!file) throw new Error(`${mode} needs --mnemonic-file`);
   const account = await connectAccount(client, readFileSync(file, "utf8"));
   if (!account.pqcRegistered) throw new Error(`${account.address} has no registered ML-DSA-87 key`);
-  const cap = new SpendCap(BigInt(values["cap-qor"]) * 1_000_000n);
+  const cap = new FileSpendCap(`${logFile}.spend.json`, BigInt(values["cap-qor"]) * 1_000_000n);
   return { account, safe: new SafeTx(account.tx, { ...parseGasPrice(CHAIN_GAS_PRICE), cap }) };
 }
 

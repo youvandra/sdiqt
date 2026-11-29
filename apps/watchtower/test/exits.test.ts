@@ -51,9 +51,19 @@ function setup(opts: { post?: boolean } = {}) {
 }
 
 const account = toHex(alice.accountId);
-const nonces = (n: bigint) => () => n;
+const nonces =
+  (n: bigint, balance = 10_000_000n) =>
+  () => ({ balance, nonce: n });
 
 describe("exit desk", () => {
+  it("never posts a withdrawal the account cannot cover", async () => {
+    const { desk, posts, pack } = setup();
+    desk.accept(pack(1n));
+    expect(await desk.tick(100n, nonces(1n, 1_999_999n))).toBe(0);
+    expect(posts).toHaveLength(0);
+    expect(desk.view(account)).toMatchObject({ status: "rejected" });
+  });
+
   it("holds a packet until its release height, then posts the user's signed withdrawal", async () => {
     const { desk, posts, pack } = setup();
     desk.accept(pack(1n));

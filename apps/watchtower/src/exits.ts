@@ -51,6 +51,9 @@ export interface ExitDeskOptions {
   now?: () => Date;
 }
 
+/** Most packets the desk holds at once; each is up to MAX_EXIT_BODY_BYTES. */
+export const MAX_HELD_EXITS = 256;
+
 /** A failed post is retried on later ticks up to this many times. */
 export const MAX_EXIT_POST_ATTEMPTS = 3;
 
@@ -89,6 +92,13 @@ export class ExitDesk {
     return { ...rest, attempts: String(attempts) };
   }
 
+  private heldCount(): number {
+    const r = this.o.db
+      .prepare("SELECT COUNT(*) AS n FROM exits WHERE rollup_id = ? AND status = 'held'")
+      .get(this.o.rollupId) as { n: number };
+    return Number(r.n);
+  }
+
   private put(row: ExitRow): void {
     const cols = Object.keys(row);
     this.o.db
@@ -118,6 +128,8 @@ export class ExitDesk {
       throw new ExitRefused("header signature invalid");
 
     const cur = this.get(h.account);
+    if (cur?.status !== "held" && this.heldCount() >= MAX_HELD_EXITS)
+      throw new ExitRefused(`the desk already holds ${MAX_HELD_EXITS} packets`);
     const seq = BigInt(h.seq);
     if (
       cur?.cancelled_seq !== null &&
@@ -185,10 +197,14 @@ export class ExitDesk {
   }
 
   /**
-   * Release every held packet due at `height`. `nonceOf` is the account's
-   * nonce after the whole inbox so far (based order: what the next batch sees).
+   * Release every held packet due at `height`. `accountOf` gives the account's
+   * balance and nonce after the whole inbox so far (based order: what the next
+   * batch sees). A withdrawal the account cannot cover is never posted.
    */
-  async tick(height: bigint, nonceOf: (account: Uint8Array) => bigint): Promise<number> {
+  async tick(
+    height: bigint,
+    accountOf: (account: Uint8Array) => { balance: bigint; nonce: bigint },
+  ): Promise<number> {
     const due = this.o.db
       .prepare("SELECT * FROM exits WHERE rollup_id = ? AND status = 'held'")
       .all(this.o.rollupId) as unknown as ExitRow[];
@@ -213,9 +229,13 @@ export class ExitDesk {
         done("rejected", `could not open: ${(err as Error).message}`);
         continue;
       }
-      const nonce = nonceOf(fromHex(r.account));
+      const { balance, nonce } = accountOf(fromHex(r.account));
       if (nonce !== opened.tx.nonce) {
         done("stale", `account nonce is ${nonce}, packet nonce ${opened.tx.nonce}`);
+        continue;
+      }
+      if (balance < opened.tx.amount) {
+        done("rejected", `account balance ${balance} is below the withdrawal ${opened.tx.amount}`);
         continue;
       }
       if (!this.o.post) {

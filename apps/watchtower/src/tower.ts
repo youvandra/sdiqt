@@ -246,7 +246,8 @@ export class Tower {
     for (const b of ordered) {
       const k = key(b);
       const prev = store.get(k);
-      if (prev && isTerminal(prev, watchOnly)) {
+      // A row left without a receipt for want of an anchor is looked at again.
+      if (prev && isTerminal(prev, watchOnly) && prev.note !== NO_ANCHOR) {
         // Rows stored before roots were kept get them once; nothing else changes.
         if (prev.state_root === null) store.put({ ...prev, ...rootsOf(b) });
         settledAs.set(k, prev.settlement as Settlement);
@@ -265,7 +266,7 @@ export class Tower {
       const record: ChainRecord = settled
         ? { kind: "missing" }
         : await chain.batch(rollupId, b.batch_index);
-      const anchor = anchors.find(
+      const anchor = anchors?.find(
         (a) => String(a.layerHeight) === b.batch_index && a.stateRoot === b.state_root,
       );
       const cascaded = rolledBack(b, batches, settledAs);
@@ -352,7 +353,9 @@ export class Tower {
         claim,
       };
 
-      if (!anchor) row.note = note ?? "no anchor for this batch: no receipt";
+      // Without the anchor list, the settlement read from the chain record (or
+      // stored from one) is what the receipt rests on.
+      if (!anchor && anchors !== null) row.note = note ?? NO_ANCHOR;
       else if (s.settlement === "unknown") row.note = note ?? "settlement unknown: no receipt";
       else if (submittedTime === null) row.note = note ?? "submission time unknown: no receipt";
       else {
@@ -443,7 +446,7 @@ export class Tower {
     if (this.o.exits) {
       // Based order: a posted withdrawal runs after every entry already in the inbox.
       const ledger = this.replay.at(this.replay.head).ledger;
-      exits = await this.o.exits.tick(tip, (id) => ledger.get(id).nonce);
+      exits = await this.o.exits.tick(tip, (id) => ledger.get(id));
     }
     return { batches: batches.length, receipts: issued, exits };
   }
@@ -455,11 +458,14 @@ export class Tower {
  * index names other roots and never matches; among matches the first posted
  * wins, as in `qstrForBatch`.
  */
+const NO_ANCHOR = "no anchor for this batch: no receipt";
+
+/** The newest of our QSTRs for exactly these roots: a repost supersedes an earlier one. */
 export function qstrForRoots(
   qstrs: readonly ArchivedQstr[],
   b: Pick<BatchRecord, "batch_index" | "state_root" | "inbox_end">,
 ): ArchivedQstr | undefined {
-  return qstrs.find(
+  return qstrs.findLast(
     (x) =>
       x.qstr.batchIndex === b.batch_index &&
       x.qstr.stateRoot === b.state_root &&

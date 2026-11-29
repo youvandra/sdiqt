@@ -93,3 +93,10 @@ export async function flipOneByte(bundle: Bundle): Promise<Tampered> {
     offset,
   };
 }
+
+/**
+ * The SP1 program sdiqt-1 is proven with (the hash the deployed watchtower pins
+ * with --vkey-hash). Bundles are checked against this, never against the vkey
+ * their own manifest names, so a proof from any other program reads Invalid.
+ */
+export const PROGRAM_VKEY_HASH = "db524751acbbee71eeddae759b6ef92513fe787d8f88585c5d3e38252be32065";

@@ -12,9 +12,9 @@ import {
   signerFromEnv,
 } from "@qorechain/rdk";
 import { ArchiveLagError, catchUp } from "@sdiqt/archiver";
-import { connectAccount, createChainClient, parseGasPrice, SafeTx, SpendCap } from "@sdiqt/chain";
+import { connectAccount, createChainClient, parseGasPrice, SafeTx } from "@sdiqt/chain";
 import type { LogEvent } from "@sdiqt/operator";
-import { postedDataFeeUqor } from "@sdiqt/operator";
+import { FileSpendCap, postedDataFeeUqor } from "@sdiqt/operator";
 import {
   CHAIN_GAS_PRICE,
   CHAIN_ID,
@@ -141,7 +141,10 @@ if (values.challenge) {
   if (!file) throw new Error("--challenge needs --mnemonic-file");
   const account = await connectAccount(client, readFileSync(file, "utf8"));
   if (!account.pqcRegistered) throw new Error(`${account.address} has no registered ML-DSA-87 key`);
-  const cap = new SpendCap(BigInt(values["cap-qor"]) * 1_000_000n);
+  const cap = new FileSpendCap(
+    `${dbFile}.spend-challenge.json`,
+    BigInt(values["cap-qor"]) * 1_000_000n,
+  );
   const safe = new SafeTx(account.tx, { ...parseGasPrice(CHAIN_GAS_PRICE), cap });
   const bond = BigInt(
     (await client.rest.getRollup(rollup)).challengeBond ?? DEFAULT_CHALLENGE_BOND_UQOR,
@@ -177,7 +180,10 @@ if (values.exits || values["exits-post"]) {
   if (values["exits-post"]) {
     if (process.env.SDIQT_LIVE !== "yes") throw new Error("--exits-post needs SDIQT_LIVE=yes");
     const account = await connectAccount(client, mnemonic);
-    const cap = new SpendCap(BigInt(values["exit-cap-qor"]) * 1_000_000n);
+    const cap = new FileSpendCap(
+      `${dbFile}.spend-exits.json`,
+      BigInt(values["exit-cap-qor"]) * 1_000_000n,
+    );
     const safe = new SafeTx(account.tx, { ...parseGasPrice(CHAIN_GAS_PRICE), cap });
     const feePerByte = BigInt((await client.rest.getParams()).postedDataFeePerByte ?? 0);
     post = async (data, label) => {
