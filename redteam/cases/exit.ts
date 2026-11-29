@@ -60,7 +60,8 @@ async function release(
 ): Promise<string> {
   const refused = await outcome(() => s.d.accept(packet));
   if (refused !== ACCEPTED) return refused;
-  await s.d.tick(RELEASE, () => nonce);
+  // Funded well past the withdrawal: these cases test the nonce, never the balance.
+  await s.d.tick(RELEASE, () => ({ balance: 10n ** 18n, nonce }));
   const v = s.d.view(account);
   if (v?.status === "posted") return `${ACCEPTED} (posted ${s.posts.length})`;
   return `${v?.status}: ${v?.reason} (posted ${s.posts.length})`;
