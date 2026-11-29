@@ -32,6 +32,17 @@ The shrink and wrap configurations in the same file (`log_blowup` 3, 22 bits of 
 - Block and Tiwari ("On the Concrete Security of Non-interactive FRI", [ePrint 2024/1161](https://eprint.iacr.org/2024/1161)) found that the provable security of deployed non-interactive FRI parameter sets is 21 to 63 bits below their conjectured security, for all sets but one. Their analysis covers the Fiat-Shamir transform and the full protocol. We have not computed a provable bit count for the whole SP1 6.10.0 protocol (Basefold, sumcheck, LogUp-GKR, the degree 4 challenge field and Fiat-Shamir with Poseidon2), so the 100-bit figure is SP1's design target as written in its source, and SDIQT does not claim a provable number for the full system.
 - Grover-type search gives a quantum attacker a square-root speedup on the generic-search parts of a hash-based proof, such as grinding and Fiat-Shamir. SDIQT states no quantum bit count for the STARK.
 
+### Dependency advisories
+
+Two Plonky3 advisories are open against crates that SP1 6.10.0 pulls in (`Cargo.lock` pins the Succinct fork `0.4.3-succinct` of both). SDIQT bumps no dependency for them before the 0.1.0 freeze.
+
+| Advisory | Crate | What it affects | SDIQT path |
+|---|---|---|---|
+| [GHSA-vj64-rjf3-w3v7](https://github.com/advisories/GHSA-vj64-rjf3-w3v7) (high): transcript malleability and challenge entropy loss in `MultiField32Challenger`; fixed upstream in 0.4.3 | `p3-challenger` | `MultiField32Challenger` is the challenger of the BN254 outer context (`slop-bn254-6.10.0/src/lib.rs`, `SP1OuterGlobalContext` in `sp1-primitives`), which the shrink, wrap, Groth16 and PLONK path uses | Outside the path. The compressed verifier is built on `SP1GlobalContext = KoalaBearDegree4Duplex` (`sp1-verifier-6.10.0/src/compressed/internal.rs`), whose challenger is `DuplexChallenger<KoalaBear, KoalaPerm, 16, 8>` (`slop-koala-bear-6.10.0/src/koala_bear_poseidon2.rs`) |
+| [GHSA-3g92-f9ch-qjcm](https://github.com/advisories/GHSA-3g92-f9ch-qjcm) (low): the padding-free sponge collides for inputs of different lengths; no patched version | `p3-symmetric` | `PaddingFreeSponge` | On the path: `KoalaBearDegree4Duplex` hashes with `PaddingFreeSponge<KoalaPerm, 16, 8, 8>`, and `sp1-primitives` `poseidon2_hasher()` returns the same type. SDIQT has not analysed whether a prover can choose input lengths there, so the impact on SDIQT proofs is open |
+
+The `0.4.3-succinct` version sorts below the upstream fix `0.4.3`, which is why the scanner flags it; whether the fork carries the upstream fix is unchecked, and the compressed verifier path never calls the affected challenger either way.
+
 ### Signatures and key encapsulation
 
 | Use | Scheme | Level | Source |
