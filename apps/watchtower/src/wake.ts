@@ -1,7 +1,7 @@
 /**
  * Waits between tower ticks, but wakes early when the rollup's latest batch
  * changes. A fraud race is decided in seconds (26 Nov: another challenger won
- * by 7 s against a 30 s poll), so the tower probes one cheap REST read every
+ * by 10 s against a 30 s poll), so the tower probes one cheap REST read every
  * few seconds and runs its full tick as soon as a new submission lands.
  */
 

@@ -88,7 +88,7 @@
     },
     {
       "id": "staged-fraud-upheld",
-      "claim": "An independent challenger's qledger fraud proof rejected the staged batch 12 seven seconds after it landed; the chain slashed the operator's 1,000 QOR bond (500 burned, 500 to the challenger) and rolled the inbox back",
+      "claim": "An independent challenger's qledger fraud proof rejected the staged batch 12 ten seconds (7 blocks) after it landed; the chain slashed the operator's 1,000 QOR bond (500 burned, 500 to the challenger) and rolled the inbox back",
       "tx": "A93FED3A90776DEA7084A8B4C7F3CF33A533BD71CD2686D297B16E7C9DFA82F6",
       "action": "/qorechain.rdk.v1.MsgChallengeBatch",
       "signer": "independent_challenger"
@@ -104,7 +104,7 @@
   "open": [
     {
       "requirement": "Watchtower challenge",
-      "plan": "our watchtower's own MsgChallengeBatch on diana; in the staged run (batch 12) an independent challenger reached the chain 7 s after the submit, and our tower, polling every 30 s, recorded the rejection and the root mismatch in its receipt"
+      "plan": "our watchtower's own MsgChallengeBatch on diana; in the staged run (batch 12) an independent challenger reached the chain 10 s (7 blocks) after the submit, and our tower, polling every 30 s, recorded the rejection and the root mismatch in its receipt"
     }
   ]
 }

@@ -120,7 +120,7 @@ function ProofStrip({
       href: `${PROOF_URL}#batches`,
     },
     {
-      value: "7 s",
+      value: "10 s",
       label: "Staged Fraud Rejected",
       note: "Wrong root in batch 12, operator bond slashed",
       href: `${PROOF_URL}#setup-on-chain`,

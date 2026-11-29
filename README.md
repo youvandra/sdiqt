@@ -9,7 +9,7 @@
 
 ![SDIQT, proof that outlives the chain](docs/cover.png)
 
-SDIQT gives every batch of a QoreChain qledger rollup a hash-based STARK proof that anyone can check in a browser. On the diana testnet all 23 current `sdiqt-1` batches are proven, two withdrawals were paid, one through a sealed ML-KEM exit, and a wrong root we staged was rejected 7 s after it landed. The same watchtower re-executes every qledger-v1 rollup on diana: 17 rollups, 2,834 batches, 37 wrong roots found and all 37 rejected by QoreChain.
+SDIQT gives every batch of a QoreChain qledger rollup a hash-based STARK proof that anyone can check in a browser. On the diana testnet all 23 current `sdiqt-1` batches are proven, two withdrawals were paid, one through a sealed ML-KEM exit, and a wrong root we staged was rejected 10 s after it landed. The same watchtower re-executes every qledger-v1 rollup on diana: 17 rollups, 2,834 batches, 37 wrong roots found and all 37 rejected by QoreChain.
 
 **Live:** https://sdiqt.xyz · **Video:** _placeholder, the link is added at submission_ · **Evidence:** [PROOF.md](PROOF.md)
 
@@ -155,7 +155,7 @@ Batches 3 to 8, 10 to 18 and 21 to 22 went from submit to QSTR in 2 min 3 s to 5
 
 Two withdrawals were paid. The demo user posted a signed 2 QOR withdrawal in batch 3 (tx `18EE89B6…`), and after batch 3 was final `MsgExecuteWithdrawal` paid it (tx `D4E2A450…`, height 10728212). For the second, the demo user sealed a signed 2.5 QOR withdrawal to the watchtower's ML-KEM-1024 key with release height 10738199. The watchtower opened it at that height and posted it in batch 5 (tx `C451E059…`), and after batch 5 was final `MsgExecuteWithdrawal` paid it (tx `E9C47252…`, height 10779352).
 
-The fraud path ran live on 26 Nov. With a typed confirmation, the operator submitted batch 12 with the last byte of its state root flipped (tx `B503A9D0…`, 10:01:45 UTC). An independent challenger sent a qledger fraud proof 7 s later (tx `A93FED3A…`). QoreChain re-executed the batch, rejected it, rolled the inbox back and slashed the operator's 1,000 QOR bond, burning 500 and paying 500 to the challenger. Our watchtower, polling every 30 s, then recorded the rejection with the state-root mismatch in its receipt. The operator bonded again (tx `9C21B756…`) and resubmitted batch 12 with the correct root, proven in 2 min 4 s.
+The fraud path ran live on 26 Nov. With a typed confirmation, the operator submitted batch 12 with the last byte of its state root flipped (tx `B503A9D0…`, 10:01:45 UTC). An independent challenger sent a qledger fraud proof 10 s (7 blocks) later (tx `A93FED3A…`). QoreChain re-executed the batch, rejected it, rolled the inbox back and slashed the operator's 1,000 QOR bond, burning 500 and paying 500 to the challenger. Our watchtower, polling every 30 s, then recorded the rejection with the state-root mismatch in its receipt. The operator bonded again (tx `9C21B756…`) and resubmitted batch 12 with the correct root, proven in 2 min 4 s.
 
 Built and tested, with the on-chain run still to come (listed under "Not shown yet" in PROOF.md):
 
@@ -235,7 +235,7 @@ Tests: `pnpm test` for TypeScript and `cargo test` for Rust.
 | ML-DSA-signed batches | Operator ML-DSA-87 key registered (tx `4FAC7406…`), every batch hybrid signed; user entries ML-DSA-44, checked inside each STARK. [PROOF.md](PROOF.md) |
 | Withdrawal | 2 QOR from batch 3 paid by `MsgExecuteWithdrawal` (tx `D4E2A450…`); 2.5 QOR from a sealed exit in batch 5 paid (tx `E9C47252…`). [PROOF.md](PROOF.md#setup-on-chain) |
 | Settlement receipt | Watchtower ML-DSA-87 key registered (tx `BDA2DF6F…`); receipts at `https://sdiqt.xyz/api/receipts/<batch>`, shown on each batch in the explorer |
-| Watchtower | Re-executes and verifies every batch; re-executes the other 16 qledger-v1 rollups on diana too, 2,834 batches across all 17 as of 29 Nov 2026 ([coverage](#every-qledger-rollup-on-diana)); staged wrong-root batch 12 rejected on chain by a fraud proof 7 s after submit (tx `A93FED3A…`, sent by an independent challenger) and recorded as a mismatch in our receipt; challenge path in [`apps/watchtower/src/challenge.ts`](apps/watchtower/src/challenge.ts), live with `--challenge` |
+| Watchtower | Re-executes and verifies every batch; re-executes the other 16 qledger-v1 rollups on diana too, 2,834 batches across all 17 as of 29 Nov 2026 ([coverage](#every-qledger-rollup-on-diana)); staged wrong-root batch 12 rejected on chain by a fraud proof 10 s after submit (tx `A93FED3A…`, sent by an independent challenger) and recorded as a mismatch in our receipt; challenge path in [`apps/watchtower/src/challenge.ts`](apps/watchtower/src/challenge.ts), live with `--challenge` |
 | ML-KEM data protection | Watchtower ML-KEM-1024 key registered (tx `6FB680F1…`); a sealed exit packet opened at its release height and posted (tx `C451E059…`), then paid (tx `E9C47252…`); [spec](specs/exit-packet-v1.md) |
 | Threat model | [THREAT_MODEL.md](THREAT_MODEL.md), [LIMITS.md](LIMITS.md) |
 
