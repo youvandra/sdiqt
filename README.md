@@ -9,7 +9,7 @@
 
 ![SDIQT, proof that outlives the chain](docs/cover.png)
 
-SDIQT gives every batch of a QoreChain qledger rollup a hash-based STARK proof that anyone can check in a browser. On the diana testnet all 21 current `sdiqt-1` batches are proven, two withdrawals were paid, one through a sealed ML-KEM exit, and a wrong root we staged was rejected 7 s after it landed. The same watchtower re-executes every qledger-v1 rollup on diana: 11 rollups, 1,644 batches, 14 wrong roots found and all 14 rejected by QoreChain.
+SDIQT gives every batch of a QoreChain qledger rollup a hash-based STARK proof that anyone can check in a browser. On the diana testnet all 23 current `sdiqt-1` batches are proven, two withdrawals were paid, one through a sealed ML-KEM exit, and a wrong root we staged was rejected 7 s after it landed. The same watchtower re-executes every qledger-v1 rollup on diana: 11 rollups, 1,644 batches, 14 wrong roots found and all 14 rejected by QoreChain.
 
 **Live:** https://sdiqt.xyz · **Video:** _placeholder, the link is added at submission_ · **Evidence:** [PROOF.md](PROOF.md)
 
@@ -137,15 +137,15 @@ At height 10799151 ([PROOF.md](PROOF.md)):
 
 | Count | Value |
 |---|---|
-| Batch submissions / current batches proven / final | 22 / 21 / 21 |
+| Batch submissions / current batches proven / final | 24 / 23 / 23 |
 | Submissions rejected by a challenge | 1 (the staged batch 12) |
 | User entries (deposits / transfers / withdrawals) | 84 (2 / 80 / 2) |
 | QSTR commitments posted | 21 |
 | Setup, withdrawal, exit and fraud claims checked against chain | 13 of 13 |
-| Median time from batch submit to QSTR post | 2 min 18 s |
+| Median time from batch submit to QSTR post | 2 min 17 s |
 | Longest time from batch submit to QSTR post | 663 min 21 s |
 
-Batches 3 to 8 and 10 to 18 went from submit to QSTR in 2 min 3 s to 5 min 13 s. Batches 0 to 2 waited in the prove queue for a fix. Batch 9 was submitted while the prover machine was shutting down; the saved job resumed on restart and proved it 663 min later, by which time the batch was already final. Batches 19 and 20 are the 64-entry load test: batch 19's 16 chunks proved on the shared Mac after a shutdown and restart and reached QSTR 225 min after submit, and batch 20 queued behind it (228 min); both were final before their proofs landed.
+Batches 3 to 8, 10 to 18 and 21 to 22 went from submit to QSTR in 2 min 3 s to 5 min 13 s. Batches 0 to 2 waited in the prove queue for a fix. Batch 9 was submitted while the prover machine was shutting down; the saved job resumed on restart and proved it 663 min later, by which time the batch was already final. Batches 19 and 20 are the 64-entry load test: batch 19's 16 chunks proved on the shared Mac after a shutdown and restart and reached QSTR 225 min after submit, and batch 20 queued behind it (228 min); both were final before their proofs landed.
 
 Two withdrawals were paid. The demo user posted a signed 2 QOR withdrawal in batch 3 (tx `18EE89B6…`), and after batch 3 was final `MsgExecuteWithdrawal` paid it (tx `D4E2A450…`, height 10728212). For the second, the demo user sealed a signed 2.5 QOR withdrawal to the watchtower's ML-KEM-1024 key with release height 10738199. The watchtower opened it at that height and posted it in batch 5 (tx `C451E059…`), and after batch 5 was final `MsgExecuteWithdrawal` paid it (tx `E9C47252…`, height 10779352).
 
@@ -192,11 +192,11 @@ Recompute PROOF.md from chain (from the repo root; `--check` fails if any number
 ```bash
 pnpm install --frozen-lockfile
 node apps/archiver/src/cli.ts --rollup sdiqt-1 --from-height 10720040
-node scripts/proof.mjs --bundles https://sdiqt.xyz/bundles --at-height 10853874 --check
+node scripts/proof.mjs --bundles https://sdiqt.xyz/bundles --at-height 10988910 --check
 ```
 
 ```text
-{"snapshot_height":"10853874","batches":22,"proven":21,"final":21,"claims_ok":"13/13","changed":0}
+{"snapshot_height":"10988910","batches":24,"proven":23,"final":23,"claims_ok":"13/13","changed":0}
 ```
 
 Tests: `pnpm test` for TypeScript and `cargo test` for Rust.
