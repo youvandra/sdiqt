@@ -164,7 +164,9 @@ function RollupHead(p: {
             </>
           ) : (
             <span title={p.error}>
-              {p.error ? "The watchtower is unreachable right now." : "Reading the watchtower"}
+              {p.error
+                ? "The watchtower is unreachable right now. Settlement on QoreChain goes on without it; reload in a minute."
+                : "Reading the watchtower"}
             </span>
           )}
         </div>

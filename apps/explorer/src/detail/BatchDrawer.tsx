@@ -453,7 +453,9 @@ function ReceiptTab({ index, s }: { index: string; s: Submission }) {
           </>
         ) : (
           <p className="t-small">
-            {receipt.error ? `Receipt unavailable: ${receipt.error}` : "Reading receipt"}
+            {receipt.error
+              ? `The receipt could not be read (${receipt.error}). Reload to try again.`
+              : "Reading receipt"}
           </p>
         )}
       </Panel>

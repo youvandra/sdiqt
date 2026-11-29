@@ -38,7 +38,9 @@ export function FleetActivity({
         <ActivityChart days={days} reference={reference} />
       ) : (
         <p className="chart-reading t-small">
-          {fleet.error && !fleet.data ? "Batch history is unavailable right now." : "Reading"}
+          {fleet.error && !fleet.data
+            ? "Batch history is unavailable right now. Reload in a minute."
+            : "Reading"}
         </p>
       )}
     </div>
