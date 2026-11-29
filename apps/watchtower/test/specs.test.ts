@@ -42,7 +42,12 @@ async function replay(c: Case) {
     try {
       if ("accept" in step) desk.accept(step.accept);
       else if ("cancel" in step) desk.cancel(step.cancel);
-      else await desk.tick(BigInt(step.tick.height), () => BigInt(step.tick.nonce));
+      else
+        await desk.tick(BigInt(step.tick.height), () => ({
+          // The vectors fix nonces only; give every account more than it withdraws.
+          balance: 10n ** 18n,
+          nonce: BigInt(step.tick.nonce),
+        }));
     } catch (err) {
       if (!(err instanceof ExitRefused) || !last) throw err;
       refused = err.message;

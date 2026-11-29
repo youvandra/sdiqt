@@ -4,7 +4,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Badge, Hash, Segmented } from "../components/Ui.tsx";
 import { usePolled } from "../lib/api.ts";
-import { bundleName } from "../lib/bundle.ts";
+import { bundleName, PROGRAM_VKEY_HASH } from "../lib/bundle.ts";
 import { SITE, trapTab, useDocumentTitle } from "../lib/dom.ts";
 import { absolute, ago, axis, entries, fieldLabel, num, SETTLEMENT } from "../lib/format.ts";
 import { addressUrl, blockUrl, CHAIN_NOTE, SITE_URL, txUrl } from "../lib/links.ts";
@@ -392,17 +392,14 @@ function ProofTab({ index, s, autoVerify }: { index: string; s: Submission; auto
 }
 
 /** Shell lines that fetch a bundle from sdiqt.xyz and verify it with the program pinned. */
-function verifyCommands(
-  name: string,
-  c: { chunks: { index: string }[]; program_vkey_hash: string },
-) {
+function verifyCommands(name: string, c: { chunks: { index: string }[] }) {
   const base = `${SITE_URL}/bundles/${name}`;
   const files = ["manifest.json", ...c.chunks.map((ch) => `chunk-${ch.index}.bin`)];
   return [
     `mkdir -p ${name}`,
     ...files.map((f) => `curl -sf --output-dir ${name} -O ${base}/${f}`),
     `sdiqt-verify bundle ${name} \\`,
-    `  --vkey-hash ${c.program_vkey_hash}`,
+    `  --vkey-hash ${PROGRAM_VKEY_HASH}`,
   ].join("\n");
 }
 

@@ -10,7 +10,8 @@ export interface AnchorFact {
 
 export interface TowerChain {
   batch(rollupId: string, index: string): Promise<ChainRecord>;
-  anchors(layerId: string): Promise<AnchorFact[]>;
+  /** The layer's anchors, or null while the node refuses to list them. */
+  anchors(layerId: string): Promise<AnchorFact[] | null>;
   tip(): Promise<bigint>;
   retentionBlocks(): Promise<bigint>;
   challengeWindowSec(rollupId: string): Promise<number>;
@@ -24,8 +25,9 @@ export const ANCHORS_REFUSED_BACKOFF_MS = 30 * 60_000;
 /**
  * The node answers the anchor-list query with 429 (gRPC RESOURCE_EXHAUSTED)
  * once a layer's anchors exceed the 10 MB gRPC message cap, and the query has
- * no pagination. Anchors only settle pruned batches with no stored settlement,
- * so the tower reads that layer without anchors and asks again later.
+ * no pagination. The tower then reads that layer without anchors (null): the
+ * chain record or a stored settlement stands in for the anchor, and the list is
+ * asked for again later.
  */
 export function restChain(client: RdkClient, now: () => number = Date.now): TowerChain {
   const refusedUntil = new Map<string, number>();
@@ -48,7 +50,7 @@ export function restChain(client: RdkClient, now: () => number = Date.now): Towe
       }
     },
     async anchors(layerId) {
-      if ((refusedUntil.get(layerId) ?? 0) > now()) return [];
+      if ((refusedUntil.get(layerId) ?? 0) > now()) return null;
       try {
         return (await client.rest.getAnchors(layerId)).map((a) => ({
           layerHeight: a.layerHeight,
@@ -59,7 +61,7 @@ export function restChain(client: RdkClient, now: () => number = Date.now): Towe
         if (isRestNotFound(err)) return [];
         if (err instanceof RestError && err.status === 429) {
           refusedUntil.set(layerId, now() + ANCHORS_REFUSED_BACKOFF_MS);
-          return [];
+          return null;
         }
         throw err;
       }

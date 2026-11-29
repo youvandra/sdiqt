@@ -105,7 +105,7 @@ export function health(o: ApiOptions): { status: number; body: ApiHealthV1 } {
     lag_s: lag === null ? null : lag.toString(),
     max_lag_s: maxLag.toString(),
     challenge_window_s: poll?.window_s ?? null,
-    batches: String(o.store.list(o.rollupId).length),
+    batches: String(latestPerIndex(o.store.list(o.rollupId)).size),
     last_receipt: last
       ? {
           batch_index: last.receipt.body.batch_index,

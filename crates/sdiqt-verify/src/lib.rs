@@ -169,7 +169,10 @@ fn check_claim(claim: &BatchClaim, m: &Manifest) -> Result<(), VerifyError> {
 /// Split `joined` into consecutive proofs of the given `lengths`, the layout
 /// the wasm entry point takes so it needs no JS array types.
 pub fn split_proofs(joined: &[u8], lengths: &[u32]) -> Result<Vec<Vec<u8>>, VerifyError> {
-    let total: usize = lengths.iter().map(|&n| n as usize).sum();
+    let total = lengths
+        .iter()
+        .try_fold(0usize, |sum, &n| sum.checked_add(n as usize))
+        .ok_or_else(|| VerifyError::Field("proofs", "chunk lengths overflow".into()))?;
     if total != joined.len() {
         return Err(VerifyError::Field(
             "proofs",

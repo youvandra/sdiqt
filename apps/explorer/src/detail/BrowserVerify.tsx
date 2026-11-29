@@ -2,7 +2,13 @@ import type { ApiBatchDetailV1 } from "@sdiqt/protocol";
 import { Check, FlipHorizontal2, Loader2, ShieldCheck, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Badge } from "../components/Ui.tsx";
-import { type Bundle, bundleName, fetchBundle, flipOneByte } from "../lib/bundle.ts";
+import {
+  type Bundle,
+  bundleName,
+  fetchBundle,
+  flipOneByte,
+  PROGRAM_VKEY_HASH,
+} from "../lib/bundle.ts";
 import { fieldLabel, num } from "../lib/format.ts";
 
 type Submission = ApiBatchDetailV1["submissions"][number];
@@ -89,7 +95,7 @@ export function BrowserVerify({
       const verdict = await verifyBundleInBrowser(
         bundle.manifestJson,
         bundle.proofs,
-        claim.program_vkey_hash,
+        PROGRAM_VKEY_HASH,
       );
       if (c.signal.aborted) return;
       setState({
@@ -121,7 +127,7 @@ export function BrowserVerify({
     const verdict = await verifyBundleInBrowser(
       flipped.manifestJson,
       flipped.proofs,
-      claim.program_vkey_hash,
+      PROGRAM_VKEY_HASH,
     );
     setFlip({ step: "done", verdict, offset: flipped.offset });
   };

@@ -39,8 +39,8 @@ describe("qstrForRoots", () => {
     expect(qstrForRoots([old, now], batch)?.sequence).toBe("12");
   });
 
-  it("takes the first posted when two QSTRs name the same batch", () => {
-    expect(qstrForRoots([posted("9"), posted("12")], batch)?.sequence).toBe("9");
+  it("takes the newest when two QSTRs name the same batch (a repost supersedes)", () => {
+    expect(qstrForRoots([posted("9"), posted("12")], batch)?.sequence).toBe("12");
   });
 
   it("finds nothing in an empty archive", () => {
