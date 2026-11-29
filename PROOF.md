@@ -30,7 +30,7 @@ Every claim below names a QoreChain `qorechain-diana` transaction or a file in t
 | The watchtower opened the demo user's ML-KEM-1024 sealed exit packet at its release height and posted the 2.5 QOR withdrawal from L2-A to the inbox (batch 5, proven by STARK) | `C451E0592E1DF074F9B2F74F347B876B6F81A310E5C17C941B0B372C99B45F48` | 10738206 | code 0, signer and message match |
 | After batch 5 was final, MsgExecuteWithdrawal paid the sealed exit's 2.5 QOR to the demo user | `E9C47252AEF6E76E98B240A48757E9A397AEC734A42941501D312F384EEC3F3E` | 10779352 | code 0, signer and message match |
 | The operator submitted batch 12 on purpose with the last byte of its state root flipped (gate G3, armed by a typed confirmation) | `B503A9D0ED7A273F0A7BF16CB796F4E30669BEA1E6FD77EFD35E824351DC65D7` | 10782129 | code 0, signer and message match |
-| An independent challenger's qledger fraud proof rejected the staged batch 12 seven seconds after it landed; the chain slashed the operator's 1,000 QOR bond (500 burned, 500 to the challenger) and rolled the inbox back | `A93FED3A90776DEA7084A8B4C7F3CF33A533BD71CD2686D297B16E7C9DFA82F6` | 10782136 | code 0, signer and message match |
+| An independent challenger's qledger fraud proof rejected the staged batch 12 ten seconds (7 blocks) after it landed; the chain slashed the operator's 1,000 QOR bond (500 burned, 500 to the challenger) and rolled the inbox back | `A93FED3A90776DEA7084A8B4C7F3CF33A533BD71CD2686D297B16E7C9DFA82F6` | 10782136 | code 0, signer and message match |
 | The operator bonded 1,000 QOR again and resubmitted batch 12 with the correct root | `9C21B7563494C123B3FD76312538EE7751BAD66E9D7DB3DFAB6048BBC98FD488` | 10782264 | code 0, signer and message match |
 
 ## Batches
@@ -235,7 +235,7 @@ Every entry is in the rollup inbox; transfers and withdrawals carry an ML-DSA-44
 
 ## Not shown yet
 
-- **Watchtower challenge:** our watchtower's own MsgChallengeBatch on diana; in the staged run (batch 12) an independent challenger reached the chain 7 s after the submit, and our tower, polling every 30 s, recorded the rejection and the root mismatch in its receipt.
+- **Watchtower challenge:** our watchtower's own MsgChallengeBatch on diana; in the staged run (batch 12) an independent challenger reached the chain 10 s (7 blocks) after the submit, and our tower, polling every 30 s, recorded the rejection and the root mismatch in its receipt.
 
 ## Check it yourself
 
