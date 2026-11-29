@@ -7,11 +7,14 @@
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/youvandra/sdiqt/badge)](https://scorecard.dev/viewer/?uri=github.com/youvandra/sdiqt)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
+**A hash-based STARK proof for every batch of a QoreChain qledger rollup, checked in a browser in milliseconds and still checkable after the chain prunes the batch.**
+SDIQT is a prover and a post-quantum watchtower for qledger-v1 rollups. It proves its own rollup `sdiqt-1` batch by batch and re-executes every other qledger-v1 rollup on diana.
+
+[Live explorer](https://sdiqt.xyz) · [Every rollup](https://sdiqt.xyz/rollups) · [Evidence](PROOF.md) · [Verify it yourself](#verify-it-yourself) · Video: linked at submission · Category: Protocol Builders
+
 ![SDIQT, proof that outlives the chain](docs/cover.png)
 
-SDIQT gives every batch of a QoreChain qledger rollup a hash-based STARK proof that anyone can check in a browser. On the diana testnet all 23 current `sdiqt-1` batches are proven, two withdrawals were paid, one through a sealed ML-KEM exit, and a wrong root we staged was rejected 10 s after it landed. The same watchtower re-executes every qledger-v1 rollup on diana: 17 rollups, 2,834 batches, 37 wrong roots found and all 37 rejected by QoreChain.
-
-**Live:** https://sdiqt.xyz · **Video:** _placeholder, the link is added at submission_ · **Evidence:** [PROOF.md](PROOF.md)
+On the diana testnet all 23 current `sdiqt-1` batches are proven, two withdrawals were paid, one through a sealed ML-KEM exit, and a wrong root we staged was rejected 10 s after it landed. The same watchtower re-executes every qledger-v1 rollup on diana: 17 rollups, 2,834 batches, 37 wrong roots found and all 37 rejected by QoreChain.
 
 The `sdiqt-1` evidence in this README comes from [PROOF.md](PROOF.md) and [`docs/counts.json`](docs/counts.json), a snapshot at diana height 10988910 (29 Nov 2026 20:33 UTC) that `scripts/proof.mjs` recomputes from chain. Coverage numbers come from [`/api/rollups`](https://sdiqt.xyz/api/rollups) as of 29 Nov 2026 20:50 UTC.
 
@@ -31,6 +34,29 @@ The validity proofs already on QoreChain are pairing-based SNARKs, which a large
 6. **Anyone verifies.** The explorer verifies the bundle in the browser (WebAssembly) and has a Flip One Byte button that shows the same check failing. The `sdiqt-verify` CLI does the same from a clone.
 7. **Users exit.** After the window closes, `MsgExecuteWithdrawal` pays the withdrawal from the deposit pool with its Merkle path. A user who expects to be offline can seal a signed withdrawal to the watchtower's ML-KEM-1024 key with QoreSeal; the tower posts it at the chosen height ([spec](specs/exit-packet-v1.md)).
 
+Every batch carries two answers. QoreChain gives the settlement; SDIQT gives the validity, from the STARK on `sdiqt-1` and from re-execution on the other rollups. The receipt signs both ([spec](specs/receipt-v1.md)).
+
+```mermaid
+stateDiagram-v2
+    state "Settlement, from QoreChain" as S {
+        [*] --> Pending: MsgSubmitBatch
+        Pending --> Final: 3,600 s pass with no upheld challenge
+        Pending --> Rejected: fraud proof upheld, bond slashed
+    }
+    state "Validity, from SDIQT" as V {
+        [*] --> Proving: batch seen
+        Proving --> Proven: bundle verifies, roots equal the chain, QSTR posted
+        Proving --> Unproven: 3,300 s deadline passes
+        Unproven --> Proven: late proof lands
+        Proving --> Mismatch: re-execution gives other roots
+    }
+```
+
+A batch can be final on chain and mismatch for SDIQT. That pair is the case a late reader most needs to see, and the receipt states it.
+
+<details>
+<summary>Where each part runs</summary>
+
 ```mermaid
 flowchart LR
   U[User<br/>ML-DSA-44 entries] -->|MsgPostRollupData| IN[(sdiqt-1 based inbox<br/>QoreChain diana)]
@@ -49,6 +75,8 @@ flowchart LR
   B --> CLI[sdiqt-verify CLI]
   IN -->|after 3,600 s| WD[MsgExecuteWithdrawal]
 ```
+
+</details>
 
 ## Verify it yourself
 
@@ -131,6 +159,17 @@ ALL CHECKS PASSED (21/21)
 
 Each `PASS` prints the value it read, and lines marked `now:` read live state. Two checks need a tool first and print `SKIP` until it exists: the STARK check runs once `sdiqt-verify` is installed ([Quick start](#quick-start)), the receipt signature check once `pnpm install` has run.
 
+## Protocol Builders requirements
+
+| Requirement | Where to see it |
+|---|---|
+| ML-DSA-signed batches | Operator ML-DSA-87 key registered (tx `4FAC7406…`), every batch hybrid signed; user entries ML-DSA-44, checked inside each STARK. [PROOF.md](PROOF.md) |
+| Withdrawal | 2 QOR from batch 3 paid by `MsgExecuteWithdrawal` (tx `D4E2A450…`); 2.5 QOR from a sealed exit in batch 5 paid (tx `E9C47252…`). [PROOF.md](PROOF.md#setup-on-chain) |
+| Settlement receipt | Watchtower ML-DSA-87 key registered (tx `BDA2DF6F…`); receipts at `https://sdiqt.xyz/api/receipts/<batch>`, shown on each batch in the explorer |
+| Watchtower | Re-executes and verifies every batch; re-executes the other 16 qledger-v1 rollups on diana too, 2,834 batches across all 17 as of 29 Nov 2026 ([coverage](#every-qledger-rollup-on-diana)); staged wrong-root batch 12 rejected on chain by a fraud proof 10 s after submit (tx `A93FED3A…`, sent by an independent challenger) and recorded as a mismatch in our receipt; challenge path in [`apps/watchtower/src/challenge.ts`](apps/watchtower/src/challenge.ts), live with `--challenge` |
+| ML-KEM data protection | Watchtower ML-KEM-1024 key registered (tx `6FB680F1…`); a sealed exit packet opened at its release height and posted (tx `C451E059…`), then paid (tx `E9C47252…`); [spec](specs/exit-packet-v1.md) |
+| Threat model | [THREAT_MODEL.md](THREAT_MODEL.md), [LIMITS.md](LIMITS.md) |
+
 ## Every qledger rollup on diana
 
 A qledger-v1 rollup with based sequencing posts every entry to a public inbox on QoreChain, so the watchtower re-executes it from chain data alone. Run with `--watch all`, the watchtower finds each such rollup on diana, keeps one watch-only tower per rollup in one process, and signs an ML-DSA-87 receipt for each batch with the same registered key it uses on `sdiqt-1`. Coverage has two tiers:
@@ -143,6 +182,9 @@ A qledger-v1 rollup with based sequencing posts every entry to a public inbox on
 STARK proofs and challenges run on `sdiqt-1`; on the other rollups the watchtower re-executes and reports. The prover itself runs on any qledger-v1 batch: the `rdk-v328-e2e-mwd5v89d` batch in [Quick start](#quick-start) belongs to another team's rollup.
 
 As of 29 Nov 2026 20:50 UTC, from [`/api/rollups`](https://sdiqt.xyz/api/rollups):
+
+<details>
+<summary>Per-rollup counts</summary>
 
 | Rollup | Tier | Batches checked | Re-execution match | Mismatching submissions | Rejected by QoreChain |
 |---|---|---|---|---|---|
@@ -165,21 +207,47 @@ As of 29 Nov 2026 20:50 UTC, from [`/api/rollups`](https://sdiqt.xyz/api/rollups
 | `wicketgate-pay` | Re-execution | 0 | 0 | 0 | 0 |
 | **Total, 17 rollups** | | **2,834** | **2,832** | **37** | **37** |
 
+</details>
+
 "Batches checked" counts the current submission at each batch index; 2,832 of the 2,834 match a re-execution of their inbox range. Each of the 37 mismatching submissions claimed roots that differ from that re-execution, and QoreChain rejected each one through an upheld fraud proof. For 35 of them a later submission at the same index took their place, so the 2,869 submissions on record are the 2,834 current batches plus those 35. At `quill-ledger-1` and `qday-w4-zvtdw` the rejected submission is still the newest at its index, which accounts for the 2 checked batches that do not match. The `sdiqt-1` mismatch is the staged batch described under [Evidence](#evidence). On `sdiqt-1`, all 23 current batches are proven by a STARK; the median time from batch submit to QSTR post is 2 min 17 s ([PROOF.md](PROOF.md)).
 
 The explorer lists every rollup at [sdiqt.xyz/rollups](https://sdiqt.xyz/rollups), with one page per rollup at `https://sdiqt.xyz/r/<rollup>`. The API serves each rollup at `/api/r/<rollup>/{health,batches,batches/<i>,receipts/<i>}`; `sdiqt-1` keeps its routes at `/api`.
 
-## Trust model
+## Invariants and trust
+
+What cannot happen, enforced in code and specs:
+
+- A QSTR never changes rollup state. Its first byte `0x51` is a no-op for qledger-v1 ([spec](specs/qstr-v1.md)).
+- A user transfer never moves without the user's ML-DSA-44 signature, checked by qledger and again inside the proof.
+- A bundle host cannot swap a bundle after its QSTR lands. The manifest SHA-256 and the proof root sit on chain, and `scripts/verify.sh` recomputes both.
+- The watchtower holds no key over rollup funds and no submitter bond. A user can always post a withdrawal directly.
+- The proof uses hashes only: an SP1 compressed STARK with no Groth16 wrap, no pairing and no trusted setup.
+- A missing or late proof changes no settlement outcome. Settlement stays with QoreChain's challenge window.
+
+The table lists who can do what and what stops each party.
 
 | Party | What it can do | What stops it |
 |---|---|---|
-| Operator | Submits batches and QSTR records | Its 1,000 QOR bond: anyone can challenge a wrong root within 3,600 s. User transfers need the user's ML-DSA-44 signature, checked by qledger and inside the proof. |
+| Operator | Submits batches and QSTR records | Its 1,000 QOR bond: anyone can challenge a wrong root within 3,600 s |
 | Prover | Produces bundles | A bad bundle fails `sdiqt-verify` and the watchtower's check. A missing prover leaves batches unproven; settlement goes on. |
-| Watchtower | Signs receipts, challenges wrong roots on `sdiqt-1`, reports wrong roots on the other qledger-v1 rollups, holds sealed exit packets until their release height | Every receipt field is re-derivable from chain data and the bundle. The tower has no key over rollup funds and no submitter bond. A user can always post a withdrawal directly. |
+| Watchtower | Signs receipts, challenges wrong roots on `sdiqt-1`, reports wrong roots on the other qledger-v1 rollups, holds sealed exit packets until their release height | Every receipt field is re-derivable from chain data and the bundle |
 | Explorer | Shows chain data and verifies bundles in the browser | Chain data in the browser is relayed by sdiqt.xyz; the CLI and `scripts/proof.mjs` read the chain directly. |
 | QoreChain | Settles every batch by its challenge window | The STARK is checked off chain by the watchtower, the browser and the CLI. Settlement stays optimistic. |
 
-The full analysis is in [THREAT_MODEL.md](THREAT_MODEL.md); known gaps are in [LIMITS.md](LIMITS.md).
+The full analysis is in [THREAT_MODEL.md](THREAT_MODEL.md).
+
+## What is real today
+
+| Piece | Status |
+|---|---|
+| Rollup `sdiqt-1` | Live on the diana testnet since height 10720040 (25 Nov 2026); every amount is testnet QOR |
+| Proofs | 23 of 23 current batches proven on the team's 16 GB Mac; new batches are proven while that machine runs |
+| Watchtower and explorer | Run around the clock behind sdiqt.xyz and watch 17 qledger-v1 rollups |
+| Fraud path | A staged wrong root was rejected on chain; our own tower's challenge is built and tested, and an independent challenger reached the chain first |
+| STARK check | Off chain: the watchtower, the browser and the CLI check each bundle; QoreChain settles by its challenge window |
+| Audit | Unaudited |
+
+Every known gap, with the measurement behind it, is in [LIMITS.md](LIMITS.md).
 
 ## How it's made
 
@@ -220,14 +288,14 @@ Every setup transaction, with height and the check that ran on it, is in [PROOF.
 
 ## Evidence
 
-At height 10799151 ([PROOF.md](PROOF.md)):
+At height 10988910 ([PROOF.md](PROOF.md)):
 
 | Count | Value |
 |---|---|
 | Batch submissions / current batches proven / final | 24 / 23 / 23 |
 | Submissions rejected by a challenge | 1 (the staged batch 12) |
-| User entries (deposits / transfers / withdrawals) | 84 (2 / 80 / 2) |
-| QSTR commitments posted | 21 |
+| User entries (deposits / transfers / withdrawals) | 86 (2 / 82 / 2) |
+| QSTR commitments posted | 23 |
 | Setup, withdrawal, exit and fraud claims checked against chain | 13 of 13 |
 | Median time from batch submit to QSTR post | 2 min 17 s |
 | Longest time from batch submit to QSTR post | 663 min 21 s |
@@ -286,22 +354,40 @@ node scripts/proof.mjs --bundles https://sdiqt.xyz/bundles --at-height 10988910 
 {"snapshot_height":"10988910","batches":24,"proven":23,"final":23,"claims_ok":"13/13","changed":0}
 ```
 
-Tests: `pnpm test` for TypeScript and `cargo test` for Rust.
+Run the test suites (Rust without the SP1 toolchain covers the verifier, statement and qledger port):
 
-## Repository
+```console
+$ pnpm test
+packages/protocol   Tests  76 passed (76)
+packages/verify     Tests  16 passed (16)
+packages/chain      Tests  10 passed (10)
+apps/archiver       Tests  13 passed (13)
+apps/operator       Tests  46 passed (46)
+apps/watchtower     Tests  93 passed (93)
+apps/explorer       Tests  20 passed (20)
+redteam             all refused
 
-| Path | Contents |
-|---|---|
-| [`crates/qledger-core`](crates/qledger-core) | qledger-v1 execution in Rust, derived from the RDK |
-| [`crates/sdiqt-statement`](crates/sdiqt-statement) | Chunk statement, inputs and limits |
-| [`crates/sdiqt-guest`](crates/sdiqt-guest), [`crates/sdiqt-prover`](crates/sdiqt-prover) | SP1 program and prover (needs the SP1 toolchain) |
-| [`crates/sdiqt-verify`](crates/sdiqt-verify) | Verifier: CLI, library and WebAssembly build |
-| [`apps/operator`](apps/operator) | Batching, proving queue, QSTR, withdrawals, exit packets |
-| [`apps/watchtower`](apps/watchtower) | Re-execution, receipts, challenges, exit desk, API, watch-only towers for every qledger-v1 rollup |
-| [`apps/archiver`](apps/archiver) | JSONL archive of the inbox and batches that outlives chain pruning |
-| [`apps/explorer`](apps/explorer) | The site at sdiqt.xyz |
-| [`packages/protocol`](packages/protocol), [`packages/verify`](packages/verify), [`packages/chain`](packages/chain) | Shared formats, bundle checks, chain client with spend caps |
-| [`specs/`](specs/), [`vectors/`](vectors/) | Format specs and test vectors |
+$ cargo test --locked --release
+test result: ok. 6 passed    (qledger-core: RDK golden vectors, partial trees)
+test result: ok. 6 passed    (sdiqt-statement: archive, chunks)
+test result: ok. 18 passed   (sdiqt-verify: bundles, spec vectors)
+```
+
+## Codemap
+
+| Path | What lives there | Open first |
+|---|---|---|
+| [`crates/qledger-core`](crates/qledger-core) | qledger-v1 execution in Rust, derived from the RDK | `src/lib.rs` |
+| [`crates/sdiqt-statement`](crates/sdiqt-statement) | Chunk statement, inputs and limits | `src/lib.rs` |
+| [`crates/sdiqt-guest`](crates/sdiqt-guest), [`crates/sdiqt-prover`](crates/sdiqt-prover) | SP1 program and prover (needs the SP1 toolchain) | `crates/sdiqt-prover/src/bin/sdiqt-prove.rs` |
+| [`crates/sdiqt-verify`](crates/sdiqt-verify) | Verifier: CLI, library and WebAssembly build | `src/bundle.rs` |
+| [`apps/operator`](apps/operator) | Batching, proving queue, QSTR, withdrawals, exit packets | `src/submit.ts` |
+| [`apps/watchtower`](apps/watchtower) | Re-execution, receipts, challenges, exit desk, API, watch-only towers for every qledger-v1 rollup | `src/tower.ts` |
+| [`apps/archiver`](apps/archiver) | JSONL archive of the inbox and batches that outlives chain pruning | `src/index.ts` |
+| [`apps/explorer`](apps/explorer) | The site at sdiqt.xyz | `src/detail/BrowserVerify.tsx` |
+| [`packages/protocol`](packages/protocol), [`packages/verify`](packages/verify), [`packages/chain`](packages/chain) | Shared formats, bundle checks, chain client with spend caps | `packages/protocol/src/schemas.ts` |
+| [`specs/`](specs/), [`vectors/`](vectors/) | Format specs and test vectors | `specs/qstr-v1.md` |
+| [`scripts/`](scripts/) | `verify.sh` (public claims), `proof.mjs` (PROOF.md from chain) | `verify.sh` |
 
 ## Prior art
 
@@ -309,24 +395,16 @@ Tests: `pnpm test` for TypeScript and `cargo test` for Rust.
 - **Vigil** and **Wicketgate** run qledger rollups with watchtowers that re-execute batches and sign ML-DSA attestations. SDIQT's watchtower does the same re-execution and adds a proof that a third party checks without re-executing. It also re-executes their rollups `vigil-1`, `vigil-pay-1` and `wicketgate-pay` in its watch-only tier.
 - **RDK pull request #1** upstream adds a re-execution validator for qledger batches in several languages. SDIQT uses the RDK's own `checkQledgerFraud` for that step.
 
-## Protocol Builders requirements
-
-| Requirement | Where to see it |
-|---|---|
-| ML-DSA-signed batches | Operator ML-DSA-87 key registered (tx `4FAC7406…`), every batch hybrid signed; user entries ML-DSA-44, checked inside each STARK. [PROOF.md](PROOF.md) |
-| Withdrawal | 2 QOR from batch 3 paid by `MsgExecuteWithdrawal` (tx `D4E2A450…`); 2.5 QOR from a sealed exit in batch 5 paid (tx `E9C47252…`). [PROOF.md](PROOF.md#setup-on-chain) |
-| Settlement receipt | Watchtower ML-DSA-87 key registered (tx `BDA2DF6F…`); receipts at `https://sdiqt.xyz/api/receipts/<batch>`, shown on each batch in the explorer |
-| Watchtower | Re-executes and verifies every batch; re-executes the other 16 qledger-v1 rollups on diana too, 2,834 batches across all 17 as of 29 Nov 2026 ([coverage](#every-qledger-rollup-on-diana)); staged wrong-root batch 12 rejected on chain by a fraud proof 10 s after submit (tx `A93FED3A…`, sent by an independent challenger) and recorded as a mismatch in our receipt; challenge path in [`apps/watchtower/src/challenge.ts`](apps/watchtower/src/challenge.ts), live with `--challenge` |
-| ML-KEM data protection | Watchtower ML-KEM-1024 key registered (tx `6FB680F1…`); a sealed exit packet opened at its release height and posted (tx `C451E059…`), then paid (tx `E9C47252…`); [spec](specs/exit-packet-v1.md) |
-| Threat model | [THREAT_MODEL.md](THREAT_MODEL.md), [LIMITS.md](LIMITS.md) |
-
-## Credits
+## Credits and disclosures
 
 - [QoreChain RDK](https://github.com/qorechain/qorechain-rdk) (`@qorechain/rdk` 0.9.0, Apache-2.0): rollup messages and fraud check; `crates/qledger-core` is derived from it (see [NOTICE](NOTICE)).
 - [SP1](https://github.com/succinctlabs/sp1) by Succinct (6.10.0): zkVM, prover and `sp1-verifier`, with the SP1 SHA-256 and Keccak patches.
 - [noble](https://paulmillr.com/noble/) (`@noble/post-quantum` 0.7.1, `@noble/hashes` 2.4.0): ML-DSA and hashing in TypeScript.
 - QoreSeal (`@qorechain/qoreseal` 0.1.0): ML-KEM-1024 envelopes for exit packets.
 - `@qorechain/sdk` and CosmJS: chain client and signing.
+- Baseline: SDIQT's own code was written during the fest; the first commit is dated 24 Nov 2026. Third-party code is the RDK-derived `crates/qledger-core` and the dependencies above.
+- Design: the explorer's layout, colour, type and background images follow the Minta Crypto Fintech App template for Framer, used under its licence. The wordmark, copy and data views are SDIQT's.
+- Fonts: Inter and JetBrains Mono, both under the SIL Open Font License.
 
 ## AI use
 
