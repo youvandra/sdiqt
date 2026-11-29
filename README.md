@@ -9,11 +9,11 @@
 
 ![SDIQT, proof that outlives the chain](docs/cover.png)
 
-SDIQT gives every batch of a QoreChain qledger rollup a hash-based STARK proof that anyone can check in a browser. On the diana testnet all 23 current `sdiqt-1` batches are proven, two withdrawals were paid, one through a sealed ML-KEM exit, and a wrong root we staged was rejected 7 s after it landed. The same watchtower re-executes every qledger-v1 rollup on diana: 11 rollups, 1,644 batches, 14 wrong roots found and all 14 rejected by QoreChain.
+SDIQT gives every batch of a QoreChain qledger rollup a hash-based STARK proof that anyone can check in a browser. On the diana testnet all 23 current `sdiqt-1` batches are proven, two withdrawals were paid, one through a sealed ML-KEM exit, and a wrong root we staged was rejected 7 s after it landed. The same watchtower re-executes every qledger-v1 rollup on diana: 17 rollups, 2,834 batches, 37 wrong roots found and all 37 rejected by QoreChain.
 
 **Live:** https://sdiqt.xyz · **Video:** _placeholder, the link is added at submission_ · **Evidence:** [PROOF.md](PROOF.md)
 
-The `sdiqt-1` evidence in this README comes from [PROOF.md](PROOF.md) and [`docs/counts.json`](docs/counts.json), a snapshot at diana height 10799151 (26 Nov 2026 16:46 UTC) that `scripts/proof.mjs` recomputes from chain. Coverage numbers come from [`/api/rollups`](https://sdiqt.xyz/api/rollups) as of 26 Nov 2026 16:46 UTC.
+The `sdiqt-1` evidence in this README comes from [PROOF.md](PROOF.md) and [`docs/counts.json`](docs/counts.json), a snapshot at diana height 10988910 (29 Nov 2026 20:33 UTC) that `scripts/proof.mjs` recomputes from chain. Coverage numbers come from [`/api/rollups`](https://sdiqt.xyz/api/rollups) as of 29 Nov 2026 20:50 UTC.
 
 ## The problem
 
@@ -57,28 +57,34 @@ A qledger-v1 rollup with based sequencing posts every entry to a public inbox on
 | Tier | Rollups | What each batch gets |
 |---|---|---|
 | STARK + re-execution | `sdiqt-1` | Re-execution, a STARK bundle named by a QSTR commitment, a signed receipt with both answers, and a fraud challenge on a wrong root |
-| Re-execution | the other 10 | Re-execution against the roots the submitter claimed and a signed receipt; a wrong root is reported as a mismatch |
+| Re-execution | the other 16 | Re-execution against the roots the submitter claimed and a signed receipt; a wrong root is reported as a mismatch |
 
 STARK proofs and challenges run on `sdiqt-1`; on the other rollups the watchtower re-executes and reports. The prover itself runs on any qledger-v1 batch: the `rdk-v328-e2e-mwd5v89d` batch in [Quick start](#quick-start) belongs to another team's rollup.
 
-As of 26 Nov 2026 10:10 UTC, from [`/api/rollups`](https://sdiqt.xyz/api/rollups):
+As of 29 Nov 2026 20:50 UTC, from [`/api/rollups`](https://sdiqt.xyz/api/rollups):
 
 | Rollup | Tier | Batches checked | Re-execution match | Mismatching submissions | Rejected by QoreChain |
 |---|---|---|---|---|---|
-| `sdiqt-1` | STARK | 18 | 18 | 1 | 1 |
+| `sdiqt-1` | STARK | 23 | 23 | 1 | 1 |
 | `augury-oracle` | Re-execution | 0 | 0 | 0 | 0 |
+| `exit-kit-diana` | Re-execution | 2 | 2 | 0 | 0 |
+| `lazarus-1` | Re-execution | 18 | 18 | 1 | 1 |
 | `ledgerpump` | Re-execution | 5 | 5 | 1 | 1 |
+| `qday-w4-zvtdw` | Re-execution | 2 | 1 | 3 | 3 |
+| `quill-ledger-1` | Re-execution | 4 | 3 | 6 | 6 |
 | `rdk-v328-e2e-mwd5v89d` | Re-execution | 7 | 7 | 2 | 2 |
-| `sealed-scouts-1` | Re-execution | 1,521 | 1,521 | 2 | 2 |
-| `skyproof-1` | Re-execution | 12 | 12 | 1 | 1 |
+| `sealed-scouts-1` | Re-execution | 2,521 | 2,521 | 2 | 2 |
+| `setoff-1` | Re-execution | 94 | 94 | 13 | 13 |
+| `skyproof-1` | Re-execution | 40 | 40 | 1 | 1 |
 | `tree-rings` | Re-execution | 14 | 14 | 0 | 0 |
 | `veil-pay-1` | Re-execution | 8 | 8 | 1 | 1 |
-| `vigil-1` | Re-execution | 36 | 36 | 4 | 4 |
-| `vigil-pay-1` | Re-execution | 23 | 23 | 2 | 2 |
+| `veilbooks-rail` | Re-execution | 2 | 2 | 0 | 0 |
+| `vigil-1` | Re-execution | 37 | 37 | 4 | 4 |
+| `vigil-pay-1` | Re-execution | 57 | 57 | 2 | 2 |
 | `wicketgate-pay` | Re-execution | 0 | 0 | 0 | 0 |
-| **Total, 11 rollups** | | **1,644** | **1,644 (100%)** | **14** | **14** |
+| **Total, 17 rollups** | | **2,834** | **2,832** | **37** | **37** |
 
-"Batches checked" counts the current submission at each batch index. Each of the 14 mismatching submissions claimed roots that differ from a re-execution of its inbox range; QoreChain rejected each one through an upheld fraud proof, and a later submission at the same index took its place, so the 1,654 submissions on record are the 1,640 current batches plus those 14. The `sdiqt-1` mismatch is the staged batch described under [Evidence](#evidence). On `sdiqt-1`, all 14 current batches are proven by a STARK; the median time from batch submit to QSTR post is 2 min 15 s ([PROOF.md](PROOF.md)).
+"Batches checked" counts the current submission at each batch index; 2,832 of the 2,834 match a re-execution of their inbox range. Each of the 37 mismatching submissions claimed roots that differ from that re-execution, and QoreChain rejected each one through an upheld fraud proof. For 35 of them a later submission at the same index took their place, so the 2,869 submissions on record are the 2,834 current batches plus those 35. At `quill-ledger-1` and `qday-w4-zvtdw` the rejected submission is still the newest at its index, which accounts for the 2 checked batches that do not match. The `sdiqt-1` mismatch is the staged batch described under [Evidence](#evidence). On `sdiqt-1`, all 23 current batches are proven by a STARK; the median time from batch submit to QSTR post is 2 min 17 s ([PROOF.md](PROOF.md)).
 
 The explorer lists every rollup at [sdiqt.xyz/rollups](https://sdiqt.xyz/rollups), with one page per rollup at `https://sdiqt.xyz/r/<rollup>`. The API serves each rollup at `/api/r/<rollup>/{health,batches,batches/<i>,receipts/<i>}`; `sdiqt-1` keeps its routes at `/api`.
 
@@ -229,7 +235,7 @@ Tests: `pnpm test` for TypeScript and `cargo test` for Rust.
 | ML-DSA-signed batches | Operator ML-DSA-87 key registered (tx `4FAC7406…`), every batch hybrid signed; user entries ML-DSA-44, checked inside each STARK. [PROOF.md](PROOF.md) |
 | Withdrawal | 2 QOR from batch 3 paid by `MsgExecuteWithdrawal` (tx `D4E2A450…`); 2.5 QOR from a sealed exit in batch 5 paid (tx `E9C47252…`). [PROOF.md](PROOF.md#setup-on-chain) |
 | Settlement receipt | Watchtower ML-DSA-87 key registered (tx `BDA2DF6F…`); receipts at `https://sdiqt.xyz/api/receipts/<batch>`, shown on each batch in the explorer |
-| Watchtower | Re-executes and verifies every batch; re-executes the other 10 qledger-v1 rollups on diana too, 1,644 batches across all 11 as of 26 Nov 2026 ([coverage](#every-qledger-rollup-on-diana)); staged wrong-root batch 12 rejected on chain by a fraud proof 7 s after submit (tx `A93FED3A…`, sent by an independent challenger) and recorded as a mismatch in our receipt; challenge path in [`apps/watchtower/src/challenge.ts`](apps/watchtower/src/challenge.ts), live with `--challenge` |
+| Watchtower | Re-executes and verifies every batch; re-executes the other 16 qledger-v1 rollups on diana too, 2,834 batches across all 17 as of 29 Nov 2026 ([coverage](#every-qledger-rollup-on-diana)); staged wrong-root batch 12 rejected on chain by a fraud proof 7 s after submit (tx `A93FED3A…`, sent by an independent challenger) and recorded as a mismatch in our receipt; challenge path in [`apps/watchtower/src/challenge.ts`](apps/watchtower/src/challenge.ts), live with `--challenge` |
 | ML-KEM data protection | Watchtower ML-KEM-1024 key registered (tx `6FB680F1…`); a sealed exit packet opened at its release height and posted (tx `C451E059…`), then paid (tx `E9C47252…`); [spec](specs/exit-packet-v1.md) |
 | Threat model | [THREAT_MODEL.md](THREAT_MODEL.md), [LIMITS.md](LIMITS.md) |
 
