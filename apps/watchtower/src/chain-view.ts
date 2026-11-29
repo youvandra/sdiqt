@@ -1,5 +1,5 @@
 /** What the tower reads from QoreChain, behind an interface so tests need no node. */
-import { isRestNotFound, type RdkClient } from "@qorechain/rdk";
+import { isRestNotFound, type RdkClient, RestError } from "@qorechain/rdk";
 import type { ChainRecord } from "./settle.ts";
 
 export interface AnchorFact {
@@ -18,7 +18,17 @@ export interface TowerChain {
 
 const norm = (h: string) => h.replace(/^0x/, "").toLowerCase();
 
-export function restChain(client: RdkClient): TowerChain {
+/** How long a layer whose anchor list the node refuses is read without anchors. */
+export const ANCHORS_REFUSED_BACKOFF_MS = 30 * 60_000;
+
+/**
+ * The node answers the anchor-list query with 429 (gRPC RESOURCE_EXHAUSTED)
+ * once a layer's anchors exceed the 10 MB gRPC message cap, and the query has
+ * no pagination. Anchors only settle pruned batches with no stored settlement,
+ * so the tower reads that layer without anchors and asks again later.
+ */
+export function restChain(client: RdkClient, now: () => number = Date.now): TowerChain {
+  const refusedUntil = new Map<string, number>();
   return {
     async batch(rollupId, index) {
       try {
@@ -38,6 +48,7 @@ export function restChain(client: RdkClient): TowerChain {
       }
     },
     async anchors(layerId) {
+      if ((refusedUntil.get(layerId) ?? 0) > now()) return [];
       try {
         return (await client.rest.getAnchors(layerId)).map((a) => ({
           layerHeight: a.layerHeight,
@@ -46,6 +57,10 @@ export function restChain(client: RdkClient): TowerChain {
         }));
       } catch (err) {
         if (isRestNotFound(err)) return [];
+        if (err instanceof RestError && err.status === 429) {
+          refusedUntil.set(layerId, now() + ANCHORS_REFUSED_BACKOFF_MS);
+          return [];
+        }
         throw err;
       }
     },
