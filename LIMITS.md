@@ -104,3 +104,13 @@ An 11-entry chunk (11.6M cycles) fails during compression on this machine, which
 | Daily spend caps (defaults) | operator 50 QOR, tower challenge 1,050 QOR, tower exit posts 2 QOR | `apps/operator/src/cli.ts`; `apps/watchtower/src/cli.ts` |
 | Tower process memory | at most 256 MB | `deploy/systemd/sdiqt-watchtower.service` |
 | Challenge path in the deployed tower | on since 26 Nov 2026 (`--challenge`, 30 s poll); in the staged run an independent challenger was faster | `deploy/systemd/sdiqt-watchtower.service` |
+
+### QoreChain node limits
+
+| Limit | Value | Source |
+|---|---|---|
+| Anchor list per layer (`/qorechain/multilayer/v1/anchors/{layer}`) | one reply of at most 10,485,760 bytes (the node's 10 MB gRPC message cap); no pagination | live read, qorechain-diana height 10,997,948 (30 Nov 2026 00:13 UTC) |
+| Size of one anchor in that list | about 6.4 KB (`sdiqt-1`: 23 anchors in 148,170 bytes) | same read |
+| Layer size at which the list stops answering | about 1,600 anchors | 10,485,760 / 6,442 bytes |
+
+`sealed-scouts-1` passed that size on 29 Nov 2026. Its anchor list now answers HTTP 429 with gRPC code 8, `received message larger than max (12379280 vs. 10485760)`, while the single latest anchor (`/anchor/{layer}`, 6.5 KB) still answers. Every caller of the full list fails the same way for such a layer. The SDIQT watchtower reads such a layer without anchors, settles its batches from the chain record or a stored settlement, and asks for the list again after 30 minutes (`apps/watchtower/src/chain-view.ts`, `ANCHORS_REFUSED_BACKOFF_MS`). `sdiqt-1` holds 23 anchors, far below the limit.
