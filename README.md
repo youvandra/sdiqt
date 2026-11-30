@@ -10,7 +10,7 @@
 **A hash-based STARK proof for every batch of a QoreChain qledger rollup, checked in a browser in milliseconds and still checkable after the chain prunes the batch.**
 SDIQT is a prover and a post-quantum watchtower for qledger-v1 rollups. It proves its own rollup `sdiqt-1` batch by batch and re-executes every other qledger-v1 rollup on diana.
 
-[Live explorer](https://sdiqt.xyz) · [Every rollup](https://sdiqt.xyz/rollups) · [Evidence](PROOF.md) · [Verify it yourself](#verify-it-yourself) · Video: linked at submission · Category: Protocol Builders
+[Live explorer](https://sdiqt.xyz) · [Every rollup](https://sdiqt.xyz/rollups) · [Evidence](PROOF.md) · [Verify it yourself](#verify-it-yourself) · [Demo video](https://youtu.be/5axW5JsGlHw) · Category: Protocol Builders
 
 ![SDIQT, proof that outlives the chain](docs/cover.png)
 
