@@ -1,6 +1,6 @@
 [package]
 name = "qledger-core"
-version = "0.1.0"
+version = "0.1.1"
 description = "qledger-v1 execution (state tree, transactions, inbox) for host and zkVM guest"
 edition.workspace = true
 license.workspace = true

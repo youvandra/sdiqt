@@ -1,6 +1,6 @@
 {
   "name": "@sdiqt/verify",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Verify SDIQT proof bundles (SP1 compressed STARKs, WebAssembly) and match them with QSTR commitments and chain batches",
   "license": "Apache-2.0",
   "type": "module",
