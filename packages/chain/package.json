@@ -1,6 +1,6 @@
 {
   "name": "@sdiqt/chain",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "QoreChain access for SDIQT: retrying REST, simulate-first transactions and a daily spend cap",
   "license": "Apache-2.0",
   "type": "module",

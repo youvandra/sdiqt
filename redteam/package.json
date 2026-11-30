@@ -1,6 +1,6 @@
 {
   "name": "@sdiqt/redteam",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Red-team cases: each attack runs against the real SDIQT code and must be refused",
   "license": "Apache-2.0",
   "private": true,

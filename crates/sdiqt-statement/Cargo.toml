@@ -1,6 +1,6 @@
 [package]
 name = "sdiqt-statement"
-version = "0.1.0"
+version = "0.1.1"
 description = "SDIQT chunk statement and chunk linking for qledger-v1 batches"
 edition.workspace = true
 license.workspace = true
