@@ -217,6 +217,16 @@ export class Tower {
   }
 
   async tick(): Promise<{ batches: number; receipts: number; exits: number }> {
+    try {
+      return await this.runTick();
+    } finally {
+      // The archive is read again next tick; between ticks it is dead weight, and
+      // a fleet holds one tower per rollup.
+      this.replay.release();
+    }
+  }
+
+  private async runTick(): Promise<{ batches: number; receipts: number; exits: number }> {
     const { chain, store, rollupId, chainId, log } = this.o;
     try {
       await this.o.refreshArchive();
