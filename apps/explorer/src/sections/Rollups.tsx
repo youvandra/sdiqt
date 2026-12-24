@@ -31,7 +31,7 @@ export function FleetActivity({
   return (
     <div className="card card-pad chart-card">
       <div className="card-head">
-        <span className="card-title">Activity</span>
+        <span className="card-title">Batches per day</span>
         <span className="t-caption">Every batch since the first one on diana</span>
       </div>
       {days.length > 0 ? (
@@ -44,38 +44,6 @@ export function FleetActivity({
         </p>
       )}
     </div>
-  );
-}
-
-/** "11 rollups, 1,643 batches, 100% roots match" as head facts. */
-export function FleetFacts({ list }: { list: ApiRollupListV1 | undefined }) {
-  const rows = list?.rollups ?? [];
-  if (rows.length === 0) return null;
-  const batches = rows.reduce((n, r) => n + Number(r.batches), 0);
-  const match = rows.reduce((n, r) => n + Number(r.match), 0);
-  const wrong = rows.reduce((n, r) => n + Number(r.mismatches_total), 0);
-  const rejected = rows.reduce((n, r) => n + Number(r.mismatches_rejected), 0);
-  return (
-    <dl className="head-facts">
-      <div>
-        <dt>Rollups</dt>
-        <dd>{num(rows.length)}</dd>
-      </div>
-      <div>
-        <dt>Batches</dt>
-        <dd>{num(batches)}</dd>
-      </div>
-      <div>
-        <dt>Roots Match</dt>
-        <dd>{pct(match, batches)}</dd>
-      </div>
-      <div>
-        <dt>Wrong Roots Rejected</dt>
-        <dd>
-          {num(rejected)}/{num(wrong)}
-        </dd>
-      </div>
-    </dl>
   );
 }
 

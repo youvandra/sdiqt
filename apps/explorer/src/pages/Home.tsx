@@ -3,22 +3,24 @@ import { Navigate, useLocation, useNavigate, useSearchParams } from "react-route
 import { api, REFERENCE_ROLLUP, usePolled } from "../lib/api.ts";
 import { SITE, useDocumentTitle } from "../lib/dom.ts";
 import { rollupPath } from "../lib/rollup.ts";
-import { Builders } from "../sections/Builders.tsx";
+import { Closing, More } from "../sections/Closing.tsx";
+import { Depth } from "../sections/Depth.tsx";
+import { Faq } from "../sections/Faq.tsx";
 import { Hero } from "../sections/Hero.tsx";
-import { HowItWorks } from "../sections/HowItWorks.tsx";
-import { Security } from "../sections/Security.tsx";
-import { Verify } from "../sections/Verify.tsx";
+import { Lane } from "../sections/Lane.tsx";
+import { Start } from "../sections/Start.tsx";
+import { ValueFlow } from "../sections/ValueFlow.tsx";
 
-/** Landing: what SDIQT is, its evidence, and how to check its work. The explorer is at /rollups. */
+/** Landing: what the layer is, what it shows, and how to start. */
 export function Home() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  useDocumentTitle(`${SITE} · Proof that outlives the chain`);
+  useDocumentTitle(`${SITE} · Provable rollups on QoreChain`);
   const health = usePolled(api.health, "health");
-  const list = usePolled(api.batches, "batches");
+  const batches = usePolled(api.batches, "batches", 30_000);
   const rollups = usePolled(api.rollups, "rollups", 30_000);
-  const { hash } = useLocation();
   const counts = usePolled(api.counts, "counts", 60_000);
+  const { hash } = useLocation();
   const onVerify = useCallback(
     (i: string) => navigate(rollupPath(REFERENCE_ROLLUP, i, true)),
     [navigate],
@@ -33,19 +35,24 @@ export function Home() {
       <Navigate to={rollupPath(REFERENCE_ROLLUP, legacy, params.get("verify") === "1")} replace />
     );
 
-  const rows = list.data?.batches ?? [];
   return (
     <>
-      <Hero
-        health={health.data}
-        error={health.error}
-        rollups={rollups.data}
+      <Hero health={health.data} error={health.error} />
+      <Lane
         counts={counts.data ?? null}
+        windowS={Number(health.data?.challenge_window_s ?? 3600)}
       />
-      <Verify rows={rows} onVerify={onVerify} />
-      <HowItWorks rows={rows} health={health.data} counts={counts.data ?? null} />
-      <Security />
-      <Builders />
+      <ValueFlow list={rollups.data} />
+      <Depth />
+      <Start
+        rows={batches.data?.batches ?? []}
+        list={rollups.data}
+        counts={counts.data ?? null}
+        onVerify={onVerify}
+      />
+      <More />
+      <Faq />
+      <Closing />
     </>
   );
 }

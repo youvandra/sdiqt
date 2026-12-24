@@ -13,7 +13,11 @@ function useScrollToHash() {
       return;
     }
     const id = decodeURIComponent(hash.slice(1));
-    const t = window.setTimeout(() => document.getElementById(id)?.scrollIntoView(), 0);
+    const t = window.setTimeout(() => {
+      const el = document.getElementById(id);
+      if (el instanceof HTMLDetailsElement) el.open = true;
+      el?.scrollIntoView();
+    }, 0);
     return () => window.clearTimeout(t);
   }, [pathname, hash]);
 }

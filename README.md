@@ -7,10 +7,10 @@
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/youvandra/sdiqt/badge)](https://scorecard.dev/viewer/?uri=github.com/youvandra/sdiqt)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-**A hash-based STARK proof for every batch of a QoreChain qledger rollup, checked in a browser in milliseconds and still checkable after the chain prunes the batch.**
-SDIQT is a prover and a post-quantum watchtower for qledger-v1 rollups. It proves its own rollup `sdiqt-1` batch by batch and re-executes every other qledger-v1 rollup on diana.
+**Provable rollups on QoreChain: a rollup with a hash-based STARK proof for every batch, checked in a browser in milliseconds and still checkable after the chain prunes the batch.**
+SDIQT runs `sdiqt-1`, a rollup that moves QOR with post-quantum signatures and settles to QoreChain, and proves it batch by batch. Around it sits a check layer: a watchtower that re-executes every other qledger-v1 rollup on diana, plus a bridge, an ecosystem directory, network statistics and an explorer.
 
-[Live explorer](https://sdiqt.xyz) · [Every rollup](https://sdiqt.xyz/rollups) · [Evidence](PROOF.md) · [Verify it yourself](#verify-it-yourself) · [Demo video](https://youtu.be/5axW5JsGlHw) · Category: Protocol Builders
+[Live site](https://sdiqt.xyz) · [Every rollup](https://sdiqt.xyz/rollups) · [Evidence](PROOF.md) · [Verify it yourself](#verify-it-yourself) · [Demo video](https://youtu.be/5axW5JsGlHw) · Category: Protocol Builders
 
 ![SDIQT, proof that outlives the chain](docs/cover.png)
 
