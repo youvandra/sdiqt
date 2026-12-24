@@ -37,7 +37,11 @@ export function Home() {
 
   return (
     <>
-      <Hero health={health.data} error={health.error} />
+      <Hero
+        health={health.data}
+        failed={health.error !== undefined}
+        lastBatch={batches.data ? (batches.data.batches.at(-1)?.submitted_time ?? null) : undefined}
+      />
       <Lane
         counts={counts.data ?? null}
         windowS={Number(health.data?.challenge_window_s ?? 3600)}

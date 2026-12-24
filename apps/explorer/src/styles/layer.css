@@ -1036,12 +1036,12 @@ kbd {
   margin: 0;
 }
 .bridge-note {
-  max-width: 464px;
-  margin-top: 16px;
+  margin: 0 0 14px;
+  padding: 12px 16px;
+  border: 1px solid rgba(250, 128, 57, 0.4);
+  border-radius: 12px;
   font-size: 14px;
   line-height: 1.5;
-  text-align: center;
-  color: var(--text-subtle);
 }
 .bridge-steps,
 .bridge-history {

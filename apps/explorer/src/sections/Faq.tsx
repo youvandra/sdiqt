@@ -10,7 +10,7 @@ const QUESTIONS: { q: string; a: ReactNode; id?: string }[] = [
   },
   {
     q: "Is it live?",
-    a: "On testnet. sdiqt-1 has run on qorechain-diana since 25 Nov 2026. There is no mainnet deployment, and testnet QOR has no value.",
+    a: "On testnet. sdiqt-1 has run on qorechain-diana since 25 Nov 2026. The status at the top of this page turns to idle when it has posted no batch for a day. There is no mainnet deployment, and testnet QOR has no value.",
   },
   {
     q: "How does it settle?",

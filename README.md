@@ -12,7 +12,7 @@ SDIQT runs `sdiqt-1`, a rollup that moves QOR with post-quantum signatures and s
 
 [Live site](https://sdiqt.xyz) · [Every rollup](https://sdiqt.xyz/rollups) · [Evidence](PROOF.md) · [Verify it yourself](#verify-it-yourself) · [Demo video](https://youtu.be/5axW5JsGlHw) · Category: Protocol Builders
 
-![SDIQT, proof that outlives the chain](docs/cover.png)
+![SDIQT, provable rollups on QoreChain](docs/cover.png)
 
 On the diana testnet all 23 current `sdiqt-1` batches are proven, two withdrawals were paid, one through a sealed ML-KEM exit, and a wrong root we staged was rejected 10 s after it landed. The same watchtower re-executes every qledger-v1 rollup on diana: 17 rollups, 2,834 batches, 37 wrong roots found and all 37 rejected by QoreChain.
 

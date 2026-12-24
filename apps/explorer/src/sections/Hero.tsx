@@ -1,22 +1,16 @@
 import type { ApiHealthV1 } from "@sdiqt/protocol";
 import { Link } from "react-router";
 import { ProofField } from "../components/ProofField.tsx";
+import { networkStatus } from "../lib/status.ts";
 
 /** Full-height opening: network state, the promise, one action. */
-export function Hero({
-  health,
-  error,
-}: {
+export function Hero(p: {
   health: ApiHealthV1 | undefined;
-  error: string | undefined;
+  failed: boolean;
+  /** Time of the newest sdiqt-1 batch; undefined while it loads. */
+  lastBatch: string | null | undefined;
 }) {
-  const [tone, label] = health
-    ? health.status === "ok"
-      ? (["ok", "Testnet live"] as const)
-      : (["accent", "Watchtower behind"] as const)
-    : error
-      ? (["bad", "Watchtower unreachable"] as const)
-      : (["wait", "Reading the network"] as const);
+  const { tone, label } = networkStatus(p);
   return (
     <section className="hero" aria-labelledby="hero-title">
       <ProofField horizon={0.65} />

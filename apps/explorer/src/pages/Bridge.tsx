@@ -8,6 +8,7 @@ import { type BridgeStep, bridgeSteps, type Direction, isAddress, toUqor } from 
 import { SITE, useDocumentTitle } from "../lib/dom.ts";
 import { ago, duration } from "../lib/format.ts";
 import { CHAIN_NOTE, REPO_URL, txUrl } from "../lib/links.ts";
+import { idleDays } from "../lib/status.ts";
 
 /** Withdrawals sdiqt-1 has paid, from PROOF.md. */
 const PAID = [
@@ -46,8 +47,7 @@ export function Bridge() {
   const ready = uqor !== undefined && okTo;
   const windowS = Number(health.data?.challenge_window_s ?? 3600);
   const last = list.data?.batches.at(-1)?.submitted_time;
-  // The operator cuts a batch soon after an entry lands, so a quiet day can also mean it is off.
-  const quiet = last ? Date.now() - Date.parse(last) > 86_400_000 : false;
+  const idle = idleDays(last);
   const flip = () => {
     setDir((d) => (d === "deposit" ? "withdraw" : "deposit"));
     setShown(false);
@@ -125,6 +125,13 @@ export function Bridge() {
               ? "Enter a full QoreChain address that starts with qor1."
               : ""}
         </output>
+        {idle !== undefined && (
+          <p className="bridge-note" role="note">
+            sdiqt-1 is paused. It last posted a batch {idle} {idle === 1 ? "day" : "days"} ago, and
+            a new {dir === "deposit" ? "deposit" : "withdrawal"} waits in the inbox until it posts
+            again.
+          </p>
+        )}
         <button type="submit" className="btn btn-accent btn-lg">
           {dir === "deposit" ? "Get the deposit commands" : "Get the withdrawal commands"}
         </button>
@@ -145,13 +152,6 @@ export function Bridge() {
           </div>
         </dl>
       </form>
-
-      {quiet && (
-        <p className="bridge-note" role="note">
-          sdiqt-1 has posted no batch for over a day. A transfer waits in the inbox until the next
-          batch is posted.
-        </p>
-      )}
 
       {steps.length > 0 && (
         <div className="bridge-steps" aria-live="polite">

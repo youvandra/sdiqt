@@ -51,11 +51,11 @@ export function Closing() {
     <section className="closing" aria-labelledby="closing-title">
       <div className="closing-image" aria-hidden="true" />
       <h2 className="band-title band-title-lg" id="closing-title">
-        SDIQT is live on testnet
+        Start on testnet
       </h2>
       <p>Verify a batch, bridge in, bring your rollup.</p>
       <Link to="/#start" className="btn btn-accent btn-lg">
-        Start here
+        Get started
       </Link>
     </section>
   );

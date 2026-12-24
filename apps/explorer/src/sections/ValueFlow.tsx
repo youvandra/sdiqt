@@ -68,7 +68,8 @@ export function ValueFlow({ list }: { list: ApiRollupListV1 | undefined }) {
             aria-label={`${num(totals.batches)} batches from ${num(totals.active)} rollups checked by SDIQT: ${num(totals.match)} match, ${num(totals.wrongRejected)} of ${num(totals.wrong)} wrong roots rejected by QoreChain`}
           >
             <defs>
-              <linearGradient id="vf-in" x1="0" x2="1">
+              {/* In user space: a level ribbon has no height, so a bounding-box gradient would not paint. */}
+              <linearGradient id="vf-in" gradientUnits="userSpaceOnUse" x1="250" x2={HUB.x}>
                 <stop offset="0" stopColor="#fa8039" stopOpacity="0.75" />
                 <stop offset="0.12" stopColor="#fa8039" stopOpacity="0.22" />
                 <stop offset="1" stopColor="#fa8039" stopOpacity="0.6" />
