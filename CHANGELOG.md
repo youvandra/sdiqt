@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.1.1](https://github.com/youvandra/sdiqt/compare/v0.1.0...v0.1.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **archiver:** read authz transactions, and bring main up to the live site ([#91](https://github.com/youvandra/sdiqt/issues/91)) ([b4fffd9](https://github.com/youvandra/sdiqt/commit/b4fffd9081141c797e6930e020a092501d03f5f1))
+
+
+### Documentation
+
+* **limits:** state the anchor-list size cap on qorechain-diana nodes ([#87](https://github.com/youvandra/sdiqt/issues/87)) ([90f1931](https://github.com/youvandra/sdiqt/commit/90f193166fbe362e239ceeed551df79964b2457d))
+* **limits:** state the two open Plonky3 advisories and which one sits on the verifier path ([#84](https://github.com/youvandra/sdiqt/issues/84)) ([a5d93f5](https://github.com/youvandra/sdiqt/commit/a5d93f581593191f5b472210f7eac482fc916d2d))
+* **readme:** correct the claim that every wrong root was rejected ([#92](https://github.com/youvandra/sdiqt/issues/92)) ([a6bc3e8](https://github.com/youvandra/sdiqt/commit/a6bc3e8719c0f34a51c5eef8aa6da785f1af33b7))
+* **readme:** link the demo video ([#86](https://github.com/youvandra/sdiqt/issues/86)) ([4da6e92](https://github.com/youvandra/sdiqt/commit/4da6e92f48510eed639ef82f01eabf5fb305edb3))
+
 ## 0.1.0 (2026-11-29)
 
 

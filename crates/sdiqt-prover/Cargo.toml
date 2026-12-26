@@ -1,6 +1,6 @@
 [package]
 name = "sdiqt-prover"
-version = "0.1.0"
+version = "0.1.1"
 description = "Host that executes or proves qledger-v1 batches as linked SP1 chunk proofs"
 edition.workspace = true
 license.workspace = true
