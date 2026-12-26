@@ -1,6 +1,6 @@
 {
   "name": "@sdiqt/archiver",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Canonical JSONL archive of a qledger rollup's inbox entries and batches",
   "license": "Apache-2.0",
   "private": true,

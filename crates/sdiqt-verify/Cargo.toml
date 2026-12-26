@@ -1,6 +1,6 @@
 [package]
 name = "sdiqt-verify"
-version = "0.1.0"
+version = "0.1.1"
 description = "Verify SDIQT chunk proofs and proof bundles (SP1 compressed STARKs) natively or in WebAssembly"
 edition.workspace = true
 license.workspace = true

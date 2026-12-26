@@ -1,6 +1,6 @@
 {
   "name": "@sdiqt/protocol",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "SDIQT formats: constants, canonical JSON, schemas and ML-DSA-87 context signing",
   "license": "Apache-2.0",
   "type": "module",
