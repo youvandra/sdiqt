@@ -1,0 +1,3 @@
+#!/bin/sh
+# Refuses a push that would publish planning files or internal references.
+sh scripts/check-public.sh

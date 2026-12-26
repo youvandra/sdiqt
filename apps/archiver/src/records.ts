@@ -24,6 +24,7 @@ export const BATCH_EVENT = "rdk_inbox_consumed";
 
 const POST_MSG = "/qorechain.rdk.v1.MsgPostRollupData";
 const BATCH_MSG = "/qorechain.rdk.v1.MsgSubmitBatch";
+const EXEC_MSG = "/cosmos.authz.v1beta1.MsgExec";
 
 /** One inbox entry: a posted payload or a deposit, in the form qledger replays. */
 export interface InboxRecord {
@@ -47,7 +48,10 @@ export interface BatchRecord {
   batch_index: string;
   height: string;
   txhash: string;
+  /** Index of the transaction's own message; for an authz grant, of the MsgExec. */
   msg_index: string;
+  /** Set only inside a MsgExec: the index in it, outermost first (`1`, `0.2` when nested). */
+  authz_index?: string;
   sequencer: string;
   inbox_start: string;
   inbox_end: string;
@@ -109,6 +113,35 @@ function intString(v: unknown, where: string): string {
   return s;
 }
 
+/** Names one submission: a transaction can carry several, also inside one MsgExec. */
+export const batchKey = (b: Pick<BatchRecord, "txhash" | "msg_index" | "authz_index">): string =>
+  `${b.txhash}:${b.msg_index}${b.authz_index === undefined ? "" : `.${b.authz_index}`}`;
+
+type Msg = Record<string, unknown>;
+type TxEvent = { attributes?: Array<{ key: unknown; value?: unknown }> };
+
+/**
+ * The indexes of an event's message inside its MsgExec, outermost first; empty
+ * for a message the transaction carries directly. authz appends one
+ * `authz_msg_index` per level as each dispatch returns, so the innermost comes first.
+ */
+function authzPath(ev: TxEvent, where: string): string[] {
+  return (ev.attributes ?? [])
+    .filter((a) => String(a.key) === "authz_msg_index")
+    .map((a) => intString(a.value, where))
+    .reverse();
+}
+
+/** The message at `path` inside `msg`, through every MsgExec on the way. */
+function unwrapExec(msg: Msg | undefined, path: readonly string[]): Msg | undefined {
+  let m = msg;
+  for (const i of path) {
+    if (m?.["@type"] !== EXEC_MSG || !Array.isArray(m.msgs)) return undefined;
+    m = (m.msgs as Msg[])[Number(i)];
+  }
+  return m;
+}
+
 const b64Hex = (v: unknown): string => (v ? bytesToHex(base64ToBytes(String(v))) : "");
 
 function okTxs(txs: TxResponse[]): TxResponse[] {
@@ -132,7 +165,7 @@ export function postRecords(rollupId: string, txs: TxResponse[]): InboxRecord[] 
       const dataHash = need(a, "data_hash", where).toLowerCase();
       const candidates =
         a.msg_index !== undefined
-          ? [msgs[Number(a.msg_index)]]
+          ? [unwrapExec(msgs[Number(a.msg_index)], authzPath(ev, where))]
           : msgs.filter((m) => m["@type"] === POST_MSG);
       const msg = candidates.find(
         (m) =>
@@ -199,10 +232,11 @@ export function batchRecords(rollupId: string, txs: TxResponse[]): BatchRecord[]
       if (a.rollup_id !== rollupId) continue;
       const where = `batch in ${txhash}`;
       const msgIndex = intString(a.msg_index ?? "0", where);
-      const msg = msgs[Number(msgIndex)];
+      const path = authzPath(ev, where);
+      const msg = unwrapExec(msgs[Number(msgIndex)], path);
       if (!msg || msg["@type"] !== BATCH_MSG || String(msg.rollup_id) !== rollupId) {
         throw new ArchiveError(
-          `${where}: message ${msgIndex} is not a MsgSubmitBatch for ${rollupId}`,
+          `${where}: message ${[msgIndex, ...path].join(".")} is not a MsgSubmitBatch for ${rollupId}`,
         );
       }
       const batchIndex = intString(need(a, "batch_index", where), where);
@@ -218,6 +252,7 @@ export function batchRecords(rollupId: string, txs: TxResponse[]): BatchRecord[]
         height,
         txhash,
         msg_index: msgIndex,
+        ...(path.length > 0 ? { authz_index: path.join(".") } : {}),
         sequencer: String(msg.sequencer ?? ""),
         inbox_start: intString(need(a, "inbox_start", where), where),
         inbox_end: intString(need(a, "inbox_end", where), where),
@@ -254,11 +289,11 @@ export function mergeInbox(...lists: InboxRecord[][]): InboxRecord[] {
   return [...bySeq.values()].sort((a, b) => cmpBig(a.sequence, b.sequence));
 }
 
-/** Merge batches by transaction and message, ordered by height then message. */
+/** Merge batches by transaction and message (see `batchKey`), ordered by height then message. */
 export function mergeBatches(...lists: BatchRecord[][]): BatchRecord[] {
   const byKey = new Map<string, BatchRecord>();
   for (const r of lists.flat()) {
-    const key = `${r.txhash}:${r.msg_index}`;
+    const key = batchKey(r);
     const prev = byKey.get(key);
     if (prev && JSON.stringify(prev) !== JSON.stringify(r)) {
       throw new ArchiveError(`batch ${key} was read twice with different contents`);
@@ -269,7 +304,8 @@ export function mergeBatches(...lists: BatchRecord[][]): BatchRecord[] {
     (a, b) =>
       cmpBig(a.height, b.height) ||
       cmpBig(a.msg_index, b.msg_index) ||
-      a.txhash.localeCompare(b.txhash),
+      a.txhash.localeCompare(b.txhash) ||
+      (a.authz_index ?? "").localeCompare(b.authz_index ?? "", "en", { numeric: true }),
   );
 }
 

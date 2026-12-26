@@ -27,10 +27,12 @@ test("list, batch, browser verify, flip one byte", async ({ page }) => {
   const index = await latestProven(page);
 
   await page.goto("/");
-  await expect(page).toHaveTitle("SDIQT · Proof that outlives the chain");
-  await page.getByRole("banner").getByRole("link", { name: "Explorer", exact: true }).click();
+  await expect(page).toHaveTitle("SDIQT · Provable rollups on QoreChain");
+  const banner = page.getByRole("banner");
+  await banner.getByRole("button", { name: "Explorer", exact: true }).click();
+  await banner.getByRole("link", { name: /^Overview/ }).click();
   await expect(page).toHaveURL(/\/rollups$/);
-  const rollups = page.getByRole("list", { name: "Rollups" });
+  const rollups = page.getByRole("list", { name: "Rollups", exact: true });
   await expect(rollups.getByRole("link")).not.toHaveCount(0);
   await rollups.getByRole("link").filter({ hasText: "sdiqt-1" }).click();
   await expect(page).toHaveURL(/\/r\/sdiqt-1$/);
@@ -70,7 +72,7 @@ test("an other team's rollup shows re-execution only", async ({ page }) => {
   const id = pick.rollup_id;
 
   await page.goto("/rollups");
-  const rollups = page.getByRole("list", { name: "Rollups" });
+  const rollups = page.getByRole("list", { name: "Rollups", exact: true });
   await expect(rollups.getByText("STARK + Re-executed", { exact: true })).toHaveCount(1);
   await expect(rollups.getByText("Re-executed", { exact: true })).not.toHaveCount(0);
   await rollups.getByRole("link").filter({ hasText: id }).first().click();
@@ -83,4 +85,35 @@ test("an other team's rollup shows re-execution only", async ({ page }) => {
   await expect(page.getByText("Proven by a STARK")).toHaveCount(0);
   await expect(page.getByText("Roots Match", { exact: true })).toBeVisible();
   await expect(page.getByRole("list", { name: "Batches" }).getByRole("button")).not.toHaveCount(0);
+});
+
+test("bridge writes commands for the typed amount and refuses bad input", async ({ page }) => {
+  await page.goto("/bridge");
+  await page.getByRole("button", { name: "Get the deposit commands" }).click();
+  await expect(page.getByText("Enter an amount above 0")).toBeVisible();
+  await page.getByLabel("You send from QoreChain").fill("2.5");
+  await page.getByRole("button", { name: "Get the deposit commands" }).click();
+  await expect(page.getByText("--uqor 2500000")).toBeVisible();
+
+  await page.getByRole("button", { name: "Switch direction" }).click();
+  await expect(page.getByText("--uqor 2500000")).toHaveCount(0);
+  await page.getByRole("button", { name: "Get the withdrawal commands" }).click();
+  await expect(page.getByText("Enter a full QoreChain address")).toBeVisible();
+  await page
+    .getByLabel("Recipient on QoreChain")
+    .fill("qor1lk7fdflxvyxes9tudqzgkm65uss2pf5ehh6q63");
+  await page.getByRole("button", { name: "Get the withdrawal commands" }).click();
+  await expect(page.getByRole("heading", { name: "Get paid" })).toBeVisible();
+});
+
+test("search opens from the keyboard and goes to a rollup", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("banner")).toBeVisible();
+  await page.keyboard.press("Control+k");
+  const dialog = page.getByRole("dialog", { name: "Search" });
+  await dialog.getByRole("textbox").fill("sdiqt-1");
+  await expect(dialog.getByRole("button", { name: /^sdiqt-1/ })).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/r\/sdiqt-1$/);
+  await expect(dialog).toHaveCount(0);
 });

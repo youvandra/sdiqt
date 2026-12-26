@@ -7,10 +7,13 @@
     "node": ">=22.18"
   },
   "scripts": {
+    "dev:live": "SDIQT_TOWER_URL=https://sdiqt.xyz pnpm --dir apps/explorer dev",
+    "dev:local": "node scripts/dev-local.mjs",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",
     "lint": "biome check .",
-    "check:hygiene": "node scripts/check-hygiene.mjs"
+    "check:hygiene": "node scripts/check-hygiene.mjs",
+    "guard:public": "sh scripts/check-public.sh"
   },
   "devDependencies": {
     "@biomejs/biome": "2.3.8",

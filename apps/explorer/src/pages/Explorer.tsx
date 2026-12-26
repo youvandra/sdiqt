@@ -1,67 +1,45 @@
 import { Search } from "lucide-react";
 import { useState } from "react";
-import { SectionHead } from "../components/Ui.tsx";
 import { api, usePolled } from "../lib/api.ts";
 import { SITE, useDocumentTitle } from "../lib/dom.ts";
 import { useFleet } from "../lib/fleet.ts";
-import { RecentBatches } from "../sections/RecentBatches.tsx";
-import { FleetActivity, FleetFacts, RollupTable } from "../sections/Rollups.tsx";
+import { Feeds } from "../sections/Feeds.tsx";
+import { RollupTable } from "../sections/Rollups.tsx";
 
-/** The explorer: every watched rollup, its activity and the newest batches. */
+/** The explorer: search, three live columns, then every rollup in one table. */
 export function Explorer() {
   useDocumentTitle(`Explorer · ${SITE}`);
   const rollups = usePolled(api.rollups, "rollups", 30_000);
   const fleet = useFleet(rollups.data);
   const [query, setQuery] = useState("");
-  const reference = rollups.data?.reference ?? "sdiqt-1";
+  const q = query.trim();
 
   return (
-    <>
-      <section className="section explorer-head" aria-labelledby="explorer-title">
-        <div className="section-head">
-          <div className="section-head-text">
-            <span className="eyebrow">Explorer</span>
-            <h1 className="t-h2" id="explorer-title">
-              Every rollup the watchtower checks.
-            </h1>
-            <p className="t-body">
-              Each qledger-v1 rollup posts its entries on chain, so the watchtower re-executes every
-              batch from chain data alone. sdiqt-1 also gets a STARK proof per batch.
-            </p>
-          </div>
-          <div className="section-head-aside">
-            <FleetFacts list={rollups.data} />
-          </div>
-        </div>
-        <label className="search explorer-search">
-          <Search size={16} aria-hidden="true" />
-          <input
-            type="search"
-            placeholder="Rollup, batch number or tx hash"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            aria-label="Search rollups and batches"
-          />
-        </label>
-      </section>
-
-      <section className="section explorer-body" id="rollups" aria-label="Rollups">
-        <FleetActivity list={rollups.data} fleet={fleet} />
+    <section className="page-band" aria-labelledby="explorer-title">
+      <h1 className="page-title" id="explorer-title">
+        SDIQT explorer
+      </h1>
+      <label className="search explorer-search">
+        <Search size={16} aria-hidden="true" />
+        <input
+          type="search"
+          placeholder="Filter by rollup, batch number or transaction hash"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          aria-label="Filter rollups and batches"
+        />
+      </label>
+      <Feeds list={rollups.data} fleet={fleet} query={query} error={rollups.error} />
+      <div className="stats-block" id="rollups">
+        <h2>All rollups</h2>
         <RollupTable
           list={rollups.data}
           fleet={fleet}
           loading={rollups.loading}
           error={rollups.error}
-          query={/^#?[0-9]+$/.test(query.trim()) || query.trim().length >= 16 ? "" : query}
+          query={/^#?[0-9]+$/.test(q) || q.length >= 16 ? "" : query}
         />
-      </section>
-
-      <section className="section" id="recent" aria-labelledby="recent-title">
-        <SectionHead eyebrow="Recent" title="Newest batches on every rollup." id="recent-title">
-          Open a batch to compare its roots and read its signed receipts.
-        </SectionHead>
-        <RecentBatches fleet={fleet.data} reference={reference} query={query} />
-      </section>
-    </>
+      </div>
+    </section>
   );
 }

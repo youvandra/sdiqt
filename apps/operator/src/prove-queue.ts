@@ -15,7 +15,7 @@
  */
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import type { BatchRecord } from "@sdiqt/archiver";
+import { type BatchRecord, batchKey } from "@sdiqt/archiver";
 import { BundleManifestV1, manifestSha256, PROVER_PROOF_DEADLINE_S } from "@sdiqt/protocol";
 import { manifestVsBatch } from "@sdiqt/verify";
 import type { LogEvent } from "./operator.ts";
@@ -71,8 +71,7 @@ export interface ProveQueueOptions {
   now?: () => Date;
 }
 
-export const jobKey = (b: Pick<BatchRecord, "txhash" | "msg_index">) =>
-  `${b.txhash}:${b.msg_index}`;
+export const jobKey = batchKey;
 
 /** Fields where a bundle manifest disagrees with the chain's batch (one home: @sdiqt/verify). */
 export { manifestVsBatch };

@@ -10,7 +10,7 @@
  * Without an operator the tower runs watch-only: it re-executes and signs
  * receipts for a rollup someone else runs, and never looks for proofs.
  */
-import { type BatchRecord, readArchive } from "@sdiqt/archiver";
+import { type BatchRecord, batchKey as key, readArchive } from "@sdiqt/archiver";
 import {
   type ArchivedQstr,
   archivedQstrs,
@@ -47,7 +47,10 @@ export interface TowerOptions {
   /** Pin the SP1 program; without it each manifest's key is used. */
   vkeyHash?: string;
   signer: { issuer: string; secretKey: Uint8Array };
-  /** Catch the archive up; a lagging index is logged and the old archive used. */
+  /**
+   * Catch the archive up. A failure is logged and the old archive used, but that
+   * tick does not count as a poll: the tower turns stale if it keeps failing.
+   */
   refreshArchive: () => Promise<void>;
   log: (e: LogEvent) => void;
   verify?: (json: string, proofs: Uint8Array[], vkey?: string) => BundleVerdict;
@@ -61,7 +64,6 @@ export interface TowerOptions {
 /** A failed challenge send is retried on later ticks up to this many times. */
 export const MAX_CHALLENGE_ATTEMPTS = 3;
 
-const key = (b: BatchRecord) => `${b.txhash}:${b.msg_index}`;
 const iso = (unix: number) => new Date(unix * 1000).toISOString().replace(".000Z", "Z");
 
 export class Tower {
@@ -217,10 +219,22 @@ export class Tower {
   }
 
   async tick(): Promise<{ batches: number; receipts: number; exits: number }> {
+    try {
+      return await this.runTick();
+    } finally {
+      // The archive is read again next tick; between ticks it is dead weight, and
+      // a fleet holds one tower per rollup.
+      this.replay.release();
+    }
+  }
+
+  private async runTick(): Promise<{ batches: number; receipts: number; exits: number }> {
     const { chain, store, rollupId, chainId, log } = this.o;
+    let current = true;
     try {
       await this.o.refreshArchive();
     } catch (err) {
+      current = false;
       log({ event: "archive_stale", error: String(err) });
     }
     const { entries, batches } = await readArchive(this.o.archiveDir);
@@ -437,11 +451,14 @@ export class Tower {
       });
       this.trackResubmission(b, batches);
     }
-    store.setPoll(rollupId, {
-      at: this.nowDate().toISOString(),
-      height: tip.toString(),
-      window_s: String(windowSec),
-    });
+    // Only a tick that read the inbox to its head has seen the chain.
+    if (current) {
+      store.setPoll(rollupId, {
+        at: this.nowDate().toISOString(),
+        height: tip.toString(),
+        window_s: String(windowSec),
+      });
+    }
     let exits = 0;
     if (this.o.exits) {
       // Based order: a posted withdrawal runs after every entry already in the inbox.

@@ -2,6 +2,7 @@ import { bytesToBase64, bytesToHex, encodeQledgerDeposit, postedDataHash } from 
 import { describe, expect, it } from "vitest";
 import {
   ArchiveError,
+  batchKey,
   batchRecords,
   depositRecords,
   fromJsonl,
@@ -152,6 +153,90 @@ describe("records from tx responses", () => {
     const e = bad.events?.[0];
     if (e?.attributes?.[1]) e.attributes[1].value = "7";
     expect(() => batchRecords(ROLLUP, [bad])).toThrow(ArchiveError);
+  });
+});
+
+/** `messages` carried by a MsgExec, as the REST API shows a grant being used. */
+const exec = (...msgs: unknown[]) => ({
+  "@type": "/cosmos.authz.v1beta1.MsgExec",
+  grantee: "qor1grantee",
+  msgs,
+});
+
+describe("messages inside an authz MsgExec", () => {
+  const post = postTx.tx?.body?.messages?.[0];
+  const batch = batchTx.tx?.body?.messages?.[0];
+  const consumed = (batchIndex: string, start: string, end: string) => ({
+    rollup_id: ROLLUP,
+    batch_index: batchIndex,
+    inbox_start: start,
+    inbox_end: end,
+  });
+
+  it("reads a post, and still checks its payload", () => {
+    const tx: TxResponse = {
+      ...postTx,
+      tx: { body: { messages: [exec({ "@type": "/other" }, post)] } },
+      events: [
+        ev("rdk_data_posted", {
+          rollup_id: ROLLUP,
+          sequence: "2",
+          poster: POSTER,
+          data_hash: dataHash,
+          authz_msg_index: "1",
+          msg_index: "0",
+        }),
+      ],
+    };
+    expect(postRecords(ROLLUP, [tx])).toEqual(postRecords(ROLLUP, [postTx]));
+    const bad = structuredClone(tx);
+    const a = bad.events?.[0]?.attributes?.find((x) => x.key === "authz_msg_index");
+    if (a) a.value = "0";
+    expect(() => postRecords(ROLLUP, [bad])).toThrow(ArchiveError);
+  });
+
+  it("keeps two batches of one MsgExec apart, in order", () => {
+    const tx: TxResponse = {
+      ...batchTx,
+      tx: { body: { messages: [exec(batch, { ...batch, batch_index: "1" })] } },
+      events: [
+        ev("rdk_inbox_consumed", {
+          ...consumed("0", "0", "2"),
+          authz_msg_index: "0",
+          msg_index: "0",
+        }),
+        ev("rdk_inbox_consumed", {
+          ...consumed("1", "2", "3"),
+          authz_msg_index: "1",
+          msg_index: "0",
+        }),
+      ],
+    };
+    const got = batchRecords(ROLLUP, [tx]);
+    expect(got.map(batchKey)).toEqual(["CC:0.0", "CC:0.1"]);
+    expect(mergeBatches([...got].reverse(), got).map((b) => b.batch_index)).toEqual(["0", "1"]);
+  });
+
+  it("follows nested grants, whose innermost index comes first in the event", () => {
+    const event = {
+      type: "rdk_inbox_consumed",
+      attributes: [
+        ...Object.entries(consumed("0", "0", "2")).map(([key, value]) => ({ key, value })),
+        { key: "authz_msg_index", value: "0" },
+        { key: "authz_msg_index", value: "1" },
+        { key: "msg_index", value: "0" },
+      ],
+    };
+    const tx: TxResponse = {
+      ...batchTx,
+      tx: { body: { messages: [exec({ "@type": "/other" }, exec(batch))] } },
+      events: [event],
+    };
+    expect(batchRecords(ROLLUP, [tx]).map(batchKey)).toEqual(["CC:0.1.0"]);
+  });
+
+  it("leaves records of plain transactions as they were", () => {
+    expect(batchRecords(ROLLUP, [batchTx])[0]).not.toHaveProperty("authz_index");
   });
 });
 

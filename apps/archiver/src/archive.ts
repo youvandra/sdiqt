@@ -1,5 +1,6 @@
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { type FileHandle, mkdir, open, rename } from "node:fs/promises";
 import { join } from "node:path";
+import { createInterface } from "node:readline";
 import { bytesToHex, EMPTY_INBOX_ACC, inboxAccumulate, type RdkClient } from "@qorechain/rdk";
 import {
   ArchiveError,
@@ -9,7 +10,6 @@ import {
   batchRecords,
   DEPOSIT_EVENT,
   depositRecords,
-  fromJsonl,
   type InboxRecord,
   inboxGaps,
   mergeBatches,
@@ -17,7 +17,6 @@ import {
   POST_EVENT,
   postRecords,
   type TxResponse,
-  toJsonl,
 } from "./records.ts";
 
 export const INBOX_FILE = "inbox.jsonl";
@@ -58,18 +57,52 @@ export function replayAccumulator(
   return bytesToHex(acc);
 }
 
+/**
+ * Read a JSONL file one line at a time. The largest inbox runs to tens of MB:
+ * holding the whole text and its split lines next to the parsed records at once
+ * roughly tripled the peak.
+ */
 async function readRecords<T>(path: string): Promise<T[]> {
+  let file: FileHandle;
   try {
-    return fromJsonl<T>(await readFile(path, "utf8"));
+    file = await open(path, "r");
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === "ENOENT") return [];
     throw err;
   }
+  const out: T[] = [];
+  const lines = createInterface({
+    input: file.createReadStream({ encoding: "utf8" }),
+    crlfDelay: Infinity,
+  });
+  try {
+    for await (const line of lines) {
+      if (line.trim() !== "") out.push(JSON.parse(line) as T);
+    }
+  } finally {
+    lines.close();
+    await file.close().catch(() => {});
+  }
+  return out;
 }
 
-async function writeAtomic(path: string, text: string): Promise<void> {
+/** Write `records` as JSONL to a temp file in chunks, then rename it into place. */
+async function writeAtomic(path: string, records: readonly object[]): Promise<void> {
   const tmp = `${path}.tmp`;
-  await writeFile(tmp, text);
+  const file = await open(tmp, "w");
+  try {
+    let chunk = "";
+    for (const r of records) {
+      chunk += `${JSON.stringify(r)}\n`;
+      if (chunk.length >= 1 << 20) {
+        await file.write(chunk);
+        chunk = "";
+      }
+    }
+    if (chunk) await file.write(chunk);
+  } finally {
+    await file.close();
+  }
   await rename(tmp, path);
 }
 
@@ -147,8 +180,8 @@ export async function catchUp(input: {
     );
   }
 
-  await writeAtomic(join(dir, INBOX_FILE), toJsonl(entries));
-  await writeAtomic(join(dir, BATCHES_FILE), toJsonl(allBatches));
+  await writeAtomic(join(dir, INBOX_FILE), entries);
+  await writeAtomic(join(dir, BATCHES_FILE), allBatches);
 
   return {
     rollupId,

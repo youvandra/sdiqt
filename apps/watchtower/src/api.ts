@@ -67,7 +67,8 @@ class HttpError extends Error {
 const iso = (unix: number) => new Date(unix * 1000).toISOString().replace(".000Z", "Z");
 const isoAt = (s: string) => new Date(s).toISOString();
 const txOf = (key: string) => key.slice(0, key.lastIndexOf(":"));
-const msgIndexOf = (key: string) => key.slice(key.lastIndexOf(":") + 1);
+/** The transaction's own message; a batch inside a MsgExec shares the MsgExec's index. */
+const msgIndexOf = (key: string) => key.slice(key.lastIndexOf(":") + 1).replace(/\..*$/, "");
 
 function index(raw: string): string {
   if (!DecimalString.safeParse(raw).success)

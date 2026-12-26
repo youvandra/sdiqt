@@ -1,101 +1,93 @@
-import { Link } from "react-router";
+import { api, usePolled } from "../lib/api.ts";
+import { num } from "../lib/format.ts";
 import {
-  addressUrl,
+  API_SCHEMA_URL,
   CHAIN_ID,
+  DOCS_URL,
+  ISSUES_URL,
   LICENSE_URL,
-  NOBLE_URL,
-  OPERATOR,
+  LIMITS_URL,
+  PROOF_URL,
   RDK_DOCS_URL,
-  RDK_URL,
   REPO_URL,
-  SP1_URL,
   SPECS_URL,
+  THREAT_MODEL_URL,
+  VERIFIER_URL,
 } from "../lib/links.ts";
+import { GitHubMark } from "./Icons.tsx";
 import { Logo } from "./Logo.tsx";
-import { EXPLORER, SECTIONS } from "./Nav.tsx";
-import { Hash } from "./Ui.tsx";
+import { EXPLORER_ITEMS, SmartLink } from "./Nav.tsx";
+
+const COLUMNS = [
+  {
+    title: "Pages",
+    links: [
+      { label: "Bridge", to: "/bridge" },
+      { label: "Ecosystem", to: "/ecosystem" },
+      { label: "Stats", to: "/stats" },
+      { label: "Privacy", to: "/privacy" },
+      { label: "Terms", to: "/terms" },
+    ],
+  },
+  { title: "Explorer", links: EXPLORER_ITEMS },
+  {
+    title: "Tools",
+    links: [
+      { label: "Verify a proof", to: "/#verify" },
+      { label: "Verifier CLI", to: VERIFIER_URL },
+      { label: "Watchtower API", to: API_SCHEMA_URL },
+    ],
+  },
+  {
+    title: "Resources",
+    links: [
+      { label: "Docs", to: DOCS_URL },
+      { label: "Evidence", to: PROOF_URL },
+      { label: "Specs", to: SPECS_URL },
+      { label: "Threat model", to: THREAT_MODEL_URL },
+      { label: "Limits", to: LIMITS_URL },
+      { label: "QoreChain rollup docs", to: RDK_DOCS_URL },
+      { label: "Report an issue", to: ISSUES_URL },
+      { label: "License", to: LICENSE_URL },
+    ],
+  },
+];
 
 export function Footer() {
+  const health = usePolled(api.health, "health", 30_000);
+  const height = health.data?.last_poll_height;
   return (
     <footer className="footer">
       <div className="footer-content">
         <div className="footer-about">
           <Logo />
+          <p className="t-small">© 2026 SDIQT. Testnet software.</p>
           <p className="t-small">
-            Hash-based STARK proofs and post-quantum receipts for QoreChain qledger rollups.
+            {CHAIN_ID} block{" "}
+            <span className="footer-block">{height ? `#${num(height)}` : "Reading"}</span>
           </p>
-          <dl className="footer-facts">
-            <dt>Chain</dt>
-            <dd className="t-mono">{CHAIN_ID}</dd>
-            <dt>Rollup</dt>
-            <dd className="t-mono">sdiqt-1</dd>
-            <dt>Operator</dt>
-            <dd>
-              <Hash value={OPERATOR} head={10} tail={6} href={addressUrl(OPERATOR)} />
-            </dd>
-          </dl>
+          <a
+            className="icon-btn footer-github"
+            href={REPO_URL}
+            target="_blank"
+            rel="noreferrer"
+            aria-label="SDIQT source code on GitHub"
+          >
+            <GitHubMark />
+          </a>
         </div>
         <div className="footer-nav">
-          <div className="footer-col">
-            <span className="t-small-strong">Site</span>
-            {SECTIONS.map((s) => (
-              <Link key={s.id} className="t-small" to={`/#${s.id}`}>
-                {s.label}
-              </Link>
-            ))}
-            <Link className="t-small" to={EXPLORER.to}>
-              {EXPLORER.label}
-            </Link>
-          </div>
-          <div className="footer-col">
-            <span className="t-small-strong">Project</span>
-            <a className="t-small" href={REPO_URL} target="_blank" rel="noreferrer">
-              Source Code
-            </a>
-            <a className="t-small" href={SPECS_URL} target="_blank" rel="noreferrer">
-              Specs
-            </a>
-            <a className="t-small" href={LICENSE_URL} target="_blank" rel="noreferrer">
-              Apache-2.0 License
-            </a>
-          </div>
-          <div className="footer-col">
-            <span className="t-small-strong">QoreChain</span>
-            <a className="t-small" href={RDK_DOCS_URL} target="_blank" rel="noreferrer">
-              Rollup Docs
-            </a>
-            <a className="t-small" href={RDK_URL} target="_blank" rel="noreferrer">
-              RDK Source
-            </a>
-          </div>
-          <div className="footer-col">
-            <span className="t-small-strong">Legal</span>
-            <Link className="t-small" to="/privacy">
-              Privacy Policy
-            </Link>
-            <Link className="t-small" to="/terms">
-              Terms of Use
-            </Link>
-          </div>
+          {COLUMNS.map((c) => (
+            <div className="footer-col" key={c.title}>
+              <span className="mono-label">{c.title}</span>
+              {c.links.map((l) => (
+                <SmartLink key={l.label} to={l.to} className="t-small">
+                  {l.label}
+                </SmartLink>
+              ))}
+            </div>
+          ))}
         </div>
-      </div>
-      <div className="footer-bar">
-        <span className="t-small">© 2026 SDIQT. Testnet software on QoreChain diana.</span>
-        <span className="t-small">
-          Built on the{" "}
-          <a href={RDK_URL} target="_blank" rel="noreferrer">
-            QoreChain RDK
-          </a>
-          ,{" "}
-          <a href={SP1_URL} target="_blank" rel="noreferrer">
-            SP1
-          </a>{" "}
-          and{" "}
-          <a href={NOBLE_URL} target="_blank" rel="noreferrer">
-            noble ML-DSA
-          </a>
-          .
-        </span>
       </div>
     </footer>
   );

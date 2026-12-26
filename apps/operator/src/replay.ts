@@ -43,6 +43,15 @@ export class InboxReplay {
     this.entries = entries;
   }
 
+  /**
+   * Drop the archive view but keep the replay point, so the next
+   * `setEntries` resumes forward from it. A fleet keeps one replay per rollup;
+   * holding every inbox between ticks put all archives in memory at once.
+   */
+  release(): void {
+    this.entries = [];
+  }
+
   get head(): bigint {
     return BigInt(this.entries.length);
   }

@@ -30,3 +30,10 @@ export const addressUrl = (addr: string) =>
   /^qor1[0-9a-z]{38,}$/.test(addr) ? `${CHAIN_EXPLORER}/address/${addr}` : undefined;
 export const CHAIN_NOTE =
   "Links open QoreChain Explorer. If it says not found, switch it to Testnet once: diana is the testnet.";
+
+/** Documents the site links to in more than one place. */
+export const DOCS_URL = `${REPO_URL}#readme`;
+export const THREAT_MODEL_URL = `${BLOB}/THREAT_MODEL.md`;
+export const LIMITS_URL = `${BLOB}/LIMITS.md`;
+export const VERIFIER_URL = `${TREE}/crates/sdiqt-verify`;
+export const API_SCHEMA_URL = `${BLOB}/packages/protocol/src/api.ts`;
