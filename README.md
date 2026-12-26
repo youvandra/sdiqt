@@ -14,9 +14,9 @@ SDIQT runs `sdiqt-1`, a rollup that moves QOR with post-quantum signatures and s
 
 ![SDIQT, provable rollups on QoreChain](docs/cover.png)
 
-On the diana testnet all 23 current `sdiqt-1` batches are proven, two withdrawals were paid, one through a sealed ML-KEM exit, and a wrong root we staged was rejected 10 s after it landed. The same watchtower re-executes every qledger-v1 rollup on diana: 17 rollups, 2,834 batches, 37 wrong roots found and all 37 rejected by QoreChain.
+On the diana testnet all 23 current `sdiqt-1` batches are proven, two withdrawals were paid, one through a sealed ML-KEM exit, and a wrong root we staged was rejected 10 s after it landed. The same watchtower re-executes every qledger-v1 rollup on diana: 27 rollups, 6,155 batches and 60 wrong roots found as of 26 Dec 2026. QoreChain rejected 59 of them. The other one, [`wicketgate-pay` batch 12](#a-wrong-root-that-became-final), became final and paid out 13 testnet QOR.
 
-The `sdiqt-1` evidence in this README comes from [PROOF.md](PROOF.md) and [`docs/counts.json`](docs/counts.json), a snapshot at diana height 10988910 (29 Nov 2026 20:33 UTC) that `scripts/proof.mjs` recomputes from chain. Coverage numbers come from [`/api/rollups`](https://sdiqt.xyz/api/rollups) as of 29 Nov 2026 20:50 UTC.
+The `sdiqt-1` evidence in this README comes from [PROOF.md](PROOF.md) and [`docs/counts.json`](docs/counts.json), a snapshot at diana height 10988910 (29 Nov 2026 20:33 UTC) that `scripts/proof.mjs` recomputes from chain. Coverage numbers come from [`/api/rollups`](https://sdiqt.xyz/api/rollups): the totals above as of 26 Dec 2026 01:51 UTC, the [per-rollup table](#every-qledger-rollup-on-diana) as of 29 Nov 2026 20:50 UTC.
 
 ## The problem
 
@@ -212,6 +212,12 @@ As of 29 Nov 2026 20:50 UTC, from [`/api/rollups`](https://sdiqt.xyz/api/rollups
 "Batches checked" counts the current submission at each batch index; 2,832 of the 2,834 match a re-execution of their inbox range. Each of the 37 mismatching submissions claimed roots that differ from that re-execution, and QoreChain rejected each one through an upheld fraud proof. For 35 of them a later submission at the same index took their place, so the 2,869 submissions on record are the 2,834 current batches plus those 35. At `quill-ledger-1` and `qday-w4-zvtdw` the rejected submission is still the newest at its index, which accounts for the 2 checked batches that do not match. The `sdiqt-1` mismatch is the staged batch described under [Evidence](#evidence). On `sdiqt-1`, all 23 current batches are proven by a STARK; the median time from batch submit to QSTR post is 2 min 17 s ([PROOF.md](PROOF.md)).
 
 The explorer lists every rollup at [sdiqt.xyz/rollups](https://sdiqt.xyz/rollups), with one page per rollup at `https://sdiqt.xyz/r/<rollup>`. The API serves each rollup at `/api/r/<rollup>/{health,batches,batches/<i>,receipts/<i>}`; `sdiqt-1` keeps its routes at `/api`.
+
+### A wrong root that became final
+
+The 29 Nov table shows `wicketgate-pay` with 0 batches. That was a fault in our archiver: it could not read a transaction sent through an authz grant, so it stopped there and missed the rollup's batches. With that fixed on 26 Dec 2026, the watchtower checks 181 batches of `wicketgate-pay` and finds 5 wrong roots, 4 of them rejected by QoreChain.
+
+The fifth is [batch 12](https://sdiqt.xyz/r/wicketgate-pay?batch=12). It keeps the state root unchanged but claims a withdrawals root that re-execution does not produce, and the RDK fraud check calls it fraud. No challenge was upheld inside its window on 19 Nov 2026, so the batch is final, and `MsgExecuteWithdrawal` paid 13 testnet QOR from it (tx `876EACEB…`). SDIQT reports it as final and mismatch.
 
 ## Invariants and trust
 
