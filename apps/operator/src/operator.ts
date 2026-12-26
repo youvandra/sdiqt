@@ -11,7 +11,7 @@
  */
 import { readFile } from "node:fs/promises";
 import { chooseQledgerBatchEnd, type RdkClient } from "@qorechain/rdk";
-import { ArchiveLagError, type BatchRecord, catchUp, readArchive } from "@sdiqt/archiver";
+import { ArchiveLagError, type BatchRecord, batchKey, catchUp, readArchive } from "@sdiqt/archiver";
 import { type BatchPlan, type BatchRoots, planBatch, shouldBatch } from "./plan.ts";
 import type { ProveQueue } from "./prove-queue.ts";
 import { InboxReplay } from "./replay.ts";
@@ -70,8 +70,6 @@ export function evilRoots(roots: BatchRoots): BatchRoots {
 export function rootDiff(a: BatchRoots, b: BatchRoots): string[] {
   return (Object.keys(a) as Array<keyof BatchRoots>).filter((k) => a[k] !== b[k]);
 }
-
-const batchKey = (b: BatchRecord) => `${b.txhash}:${b.msg_index}`;
 
 export class Operator {
   private readonly o: OperatorOptions;

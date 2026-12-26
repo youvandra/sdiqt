@@ -69,6 +69,7 @@ export function setup(
     db?: string;
     /** No operator and no bundles: a tower for someone else's rollup. */
     watchOnly?: boolean;
+    refreshArchive?: () => Promise<void>;
   } = {},
 ) {
   const dir = mkdtempSync(join(tmpdir(), "sdiqt-tower-"));
@@ -158,7 +159,7 @@ export function setup(
           operator: OPERATOR,
         }),
     signer: { issuer: "qor1tower", secretKey: keys.secretKey },
-    refreshArchive: async () => {},
+    refreshArchive: opts.refreshArchive ?? (async () => {}),
     log: (e) => events.push(e),
     verify: () =>
       opts.verifyValid === false

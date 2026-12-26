@@ -1,5 +1,6 @@
 import { fromHex, SIGNING_CONTEXTS, verifyDocument } from "@sdiqt/protocol";
 import { describe, expect, it } from "vitest";
+import { health } from "../src/index.ts";
 import { byTx, ROLLUP, setup } from "./fixture.ts";
 
 describe("watchtower", () => {
@@ -54,5 +55,29 @@ describe("watchtower", () => {
     expect(first.receipts).toBeGreaterThan(0);
     expect(second.receipts).toBe(0);
     expect(store.receipts(`${byTx("929C7A21").txhash}:0`)).toHaveLength(1);
+  });
+
+  it("does not count a tick as a poll while the archive cannot be caught up", async () => {
+    let at = Date.parse("2026-12-26T00:00:00Z");
+    let broken = false;
+    const { tower, store, events } = setup({
+      now: () => new Date(at),
+      refreshArchive: async () => {
+        if (broken) throw new Error("unreadable transaction");
+      },
+    });
+    await tower.tick();
+    const good = store.lastPoll(ROLLUP);
+    expect(good?.at).toBe("2026-12-26T00:00:00.000Z");
+    broken = true;
+    at += 600_000;
+    await tower.tick();
+    expect(events.some((e) => e.event === "archive_stale")).toBe(true);
+    expect(store.lastPoll(ROLLUP)).toEqual(good);
+    const api = { store, rollupId: ROLLUP, now: () => new Date(at) };
+    expect(health(api)).toMatchObject({ status: 503, body: { status: "stale", lag_s: "600" } });
+    broken = false;
+    await tower.tick();
+    expect(health(api).body.status).toBe("ok");
   });
 });
