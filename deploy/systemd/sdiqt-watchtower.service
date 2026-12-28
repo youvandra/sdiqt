@@ -8,7 +8,7 @@ Type=simple
 User=sdiqt
 Group=sdiqt
 WorkingDirectory=/srv/sdiqt
-# The box runs UTC+8; every SDIQT log and receipt is UTC.
+# Every SDIQT log and receipt is UTC, whatever the host's zone.
 Environment=TZ=UTC
 Environment=NODE_ENV=production
 # Lets --exits-post and --challenge send (challenge spend reserved under --cap-qor).

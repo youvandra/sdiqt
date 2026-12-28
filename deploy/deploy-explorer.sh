@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 # Build the explorer on the Mac and ship dist/ to the host. Never builds on the box.
-#   deploy/deploy-explorer.sh [user@host]   (default ubuntu@43.134.86.221)
+#   deploy/deploy-explorer.sh [user@host]   (default ubuntu@47.130.216.202)
 set -euo pipefail
-HOST="${1:-ubuntu@43.134.86.221}"
+HOST="${1:-ubuntu@47.130.216.202}"
 cd "$(dirname "$0")/.."
+# The host's key; rsync goes through the same ssh.
+KEY="${SDIQT_SSH_KEY:-$HOME/.ssh/youvandev-box.pem}"
+export RSYNC_RSH="ssh -i '$KEY'"
 
 pnpm --dir apps/explorer build
 # Assets first (hashed names), the shell last, so no visitor gets a shell

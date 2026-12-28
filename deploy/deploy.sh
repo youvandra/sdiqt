@@ -1,23 +1,35 @@
 #!/usr/bin/env bash
 # Ship the watchtower bundle to the host and restart it. Builds on the Mac only;
 # the host runs plain node and installs nothing.
-#   deploy/deploy.sh [user@host]   (default ubuntu@43.134.86.221)
+#   deploy/deploy.sh [user@host]   (default ubuntu@47.130.216.202)
 set -euo pipefail
-HOST="${1:-ubuntu@43.134.86.221}"
+HOST="${1:-ubuntu@47.130.216.202}"
 cd "$(dirname "$0")/.."
+# The host's key; rsync goes through the same ssh.
+KEY="${SDIQT_SSH_KEY:-$HOME/.ssh/youvandev-box.pem}"
+export RSYNC_RSH="ssh -i '$KEY'"
 
 node apps/watchtower/scripts/bundle.mjs deploy/dist
 rsync -az --delete deploy/dist/ "$HOST:/srv/sdiqt/app/"
 rsync -az deploy/systemd/sdiqt-watchtower.service deploy/systemd/sdiqt-fleet.service "$HOST:/tmp/"
-rsync -az deploy/nginx/sdiqt.xyz.conf "$HOST:/tmp/sdiqt.xyz.conf"
-ssh "$HOST" 'set -e
+rsync -az deploy/caddy/sdiqt.caddy "$HOST:/tmp/sdiqt.caddy"
+ssh -i "$KEY" "$HOST" 'set -e
   sudo install -m 644 /tmp/sdiqt-watchtower.service /etc/systemd/system/sdiqt-watchtower.service
   sudo install -m 644 /tmp/sdiqt-fleet.service /etc/systemd/system/sdiqt-fleet.service
-  if ! sudo test -f /etc/nginx/sites-available/sdiqt.xyz; then
-    sudo install -m 644 /tmp/sdiqt.xyz.conf /etc/nginx/sites-available/sdiqt.xyz
-    sudo ln -sf /etc/nginx/sites-available/sdiqt.xyz /etc/nginx/sites-enabled/sdiqt.xyz
+  site=/etc/caddy/sites/sdiqt.caddy
+  if ! sudo cmp -s /tmp/sdiqt.caddy "$site"; then
+    # Shared host: a config that does not validate must never stay in place.
+    old=$(mktemp)
+    had=no
+    if sudo test -f "$site"; then sudo cat "$site" > "$old"; had=yes; fi
+    sudo install -m 644 /tmp/sdiqt.caddy "$site"
+    if ! sudo caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile; then
+      if [ "$had" = yes ]; then sudo install -m 644 "$old" "$site"; else sudo rm -f "$site"; fi
+      echo "caddy config rejected, previous site restored" >&2
+      exit 1
+    fi
+    sudo systemctl reload caddy
   fi
-  sudo nginx -t && sudo systemctl reload nginx
   sudo systemctl daemon-reload
   sudo systemctl enable --now sdiqt-watchtower
   sudo systemctl restart sdiqt-watchtower

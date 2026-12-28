@@ -1,0 +1,92 @@
+# sdiqt.xyz: explorer, watchtower API, proof bundles and a read-only diana relay.
+# Installed as /etc/caddy/sites/sdiqt.caddy; Caddy gets and renews the certificate.
+# Same routes as the nginx site it replaces (deploy/nginx/sdiqt.xyz.conf), except
+# its request rate limits: the stock Caddy build has no rate limit module.
+# The towers send their own CORS and cache headers.
+
+(sdiqt_site) {
+	encode zstd gzip
+
+	route {
+		@notread not method GET HEAD
+		@notpost not method POST
+
+		# Exit packets v1: the only write route. A packet is about 16 kB.
+		@exits path /api/exits /api/exits/cancel
+		handle @exits {
+			request_body {
+				max_size 64KB
+			}
+			respond @notpost 405
+			reverse_proxy 127.0.0.1:8801
+		}
+
+		# diana's REST has no CORS, so the browser reads chain data through here.
+		# Read-only and limited to the rollup module and tx lookups.
+		@chain path_regexp ^/api/chain/(qorechain/rdk/v1/|cosmos/tx/v1beta1/txs/[0-9A-Fa-f]{64}$)
+		handle @chain {
+			header Access-Control-Allow-Origin "*"
+			header X-Relayed-By "sdiqt.xyz"
+			uri strip_prefix /api/chain
+			respond @notread 405
+			reverse_proxy https://api-testnet.qore.host {
+				header_up Host api-testnet.qore.host
+				header_up -Cookie
+				header_down -Set-Cookie
+				header_down -Access-Control-Allow-Origin
+				transport http {
+					response_header_timeout 20s
+				}
+			}
+		}
+		handle /api/chain/* {
+			respond 404
+		}
+
+		# Every other qledger-v1 rollup comes from the watch-only fleet tower.
+		@fleet path /api/rollups /api/r/*
+		handle @fleet {
+			respond @notread 405
+			reverse_proxy 127.0.0.1:8803
+		}
+
+		# Watchtower JSON API (sdiqt-watchtower.service).
+		handle /api/* {
+			respond @notread 405
+			reverse_proxy 127.0.0.1:8801
+		}
+
+		# Proof bundles: written once per batch, never changed.
+		handle_path /bundles/* {
+			root * /srv/sdiqt/bundles
+			header Access-Control-Allow-Origin "*"
+			header Cache-Control "public, max-age=31536000, immutable"
+			file_server browse
+		}
+
+		# Hashed build output and brand files: a missing file is a 404, never the shell.
+		handle /assets/* {
+			root * /var/www/sdiqt
+			header Cache-Control "public, max-age=31536000, immutable"
+			file_server
+		}
+		@static path /fonts/* /brand/*
+		handle @static {
+			root * /var/www/sdiqt
+			header Cache-Control "public, max-age=2592000"
+			file_server
+		}
+
+		# Every explorer route is the SPA; the shell is never cached.
+		handle {
+			root * /var/www/sdiqt
+			header Cache-Control "no-cache"
+			try_files {path} /index.html
+			file_server
+		}
+	}
+}
+
+sdiqt.xyz, www.sdiqt.xyz {
+	import sdiqt_site
+}
